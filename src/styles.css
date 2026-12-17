@@ -649,13 +649,6 @@ td.rss-cell.is-diff {
   opacity: 0.45;
 }
 
-.tc-box.is-diff {
-  background: var(--diff-bg);
-  color: var(--diff-text);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px var(--diff-border);
-}
-
 .tc-box {
   padding: 2px 4px;
   text-align: center;
@@ -684,6 +677,13 @@ td.rss-cell.is-diff {
 .tc-inuse.has-inuse {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.tc-box.is-diff {
+  background: var(--diff-bg);
+  color: var(--diff-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--diff-border);
 }
 
 /* Exports sidebar cards */
