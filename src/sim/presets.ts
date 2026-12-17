@@ -1,0 +1,96 @@
+import type { PresetProgram } from './types';
+
+export const PRESET_PROGRAMS: PresetProgram[] = [
+  {
+    id: 'issue-82938',
+    name: 'Issue #82938 (Post-MT1 Overestimation)',
+    tooltip:
+      'After 1st automatic GC, Current Go folds post-MT1 allocs (cycle 3) into active, overestimating live memory until GC 3. CL 870304 reads only cycle 2 non-destructively.',
+    code: `// Issue #82938: premature live-object overestimation after 1st automatic GC
+Allocate(Bytes: 100, Stack: 1)
+SweepTermination()
+MarkTermination(Rss: 100)
+Free(Bytes: 100, Stack: 1)
+SweepComplete()
+// Garbage allocated AFTER MT 1 (lands in cycle 3)
+Allocate(Bytes: 750, Stack: 2)
+ExportProfile(ID: 1, Rss: 850)
+// 2nd GC
+SweepTermination()
+MarkTermination(Rss: 850)
+Free(Bytes: 750, Stack: 2)
+SweepComplete()
+ExportProfile(ID: 2, Rss: 100)
+// 3rd GC
+SweepTermination()
+MarkTermination(Rss: 100)
+ExportProfile(ID: 3, Rss: 100)`,
+  },
+  {
+    id: 'issue-81967',
+    name: 'Issue #81967 (Frozen Early Profiles)',
+    tooltip:
+      'Repeated profile exports before the 1st GC freeze at the first snapshot in Current Go because the fallback destructively populates active. CL 870304 reads cycle 2 non-destructively.',
+    code: `// Issue #81967: repeated early profiles before 1st GC
+Allocate(Bytes: 100, Stack: 1)
+ExportProfile(ID: 1, Rss: 100)
+Allocate(Bytes: 200, Stack: 1)
+Allocate(Bytes: 50, Stack: 2)
+ExportProfile(ID: 2, Rss: 350)
+SweepTermination()
+MarkTermination(Rss: 350)
+SweepComplete()
+ExportProfile(ID: 3, Rss: 350)`,
+  },
+  {
+    id: 'mt1-metrics',
+    name: 'MT1 Metrics & SweepComplete',
+    tooltip:
+      'Between MT 1 and MT 2, CL 870304 uses live RSS while sweeping, then switches to MT 1 captured RSS once SweepComplete() finishes sweep phase 1.',
+    code: `// Pre-steady-state RSS selection between MT 1 and MT 2
+Allocate(Bytes: 100, Stack: 1)
+SweepTermination()
+MarkTermination(Rss: 120)
+// Still sweeping: CL 870304 uses live RSS (180)
+ExportProfile(ID: 1, Rss: 180)
+Free(Bytes: 50, Stack: 1)
+SweepComplete()
+// Sweep phase 1 done: CL 870304 uses MT 1 RSS (120)
+ExportProfile(ID: 2, Rss: 250)`,
+  },
+  {
+    id: 'steady-state',
+    name: 'Steady State (3 GC Cycles)',
+    tooltip:
+      'Clean walkthrough of the 3-slot sliding window (Allocating -> Sweeping -> Publishing) across 3 GC cycles.',
+    code: `// Baseline 3-cycle walkthrough
+Allocate(Bytes: 100, Stack: 1)
+Allocate(Bytes: 50, Stack: 2)
+SweepTermination()
+MarkTermination(Rss: 150)
+Allocate(Bytes: 50, Stack: 2)
+Free(Bytes: 50, Stack: 2)
+SweepComplete()
+ExportProfile(ID: 1, Rss: 150)
+SweepTermination()
+MarkTermination(Rss: 150)
+Free(Bytes: 100, Stack: 1)
+SweepComplete()
+ExportProfile(ID: 2, Rss: 50)
+SweepTermination()
+MarkTermination(Rss: 50)
+ExportProfile(ID: 3, Rss: 50)`,
+  },
+  {
+    id: 'runtime-gc',
+    name: 'RuntimeGC (Early Publish)',
+    tooltip:
+      'Manual runtime.GC() finishes sweeping synchronously and publishes cycle 2 immediately.',
+    code: `// Manual runtime.GC() publishes cycle 2 immediately
+Allocate(Bytes: 100, Stack: 1)
+RuntimeGC(Rss: 100)
+ExportProfile(ID: 1, Rss: 100)
+Allocate(Bytes: 200, Stack: 2)
+ExportProfile(ID: 2, Rss: 300)`,
+  },
+];
