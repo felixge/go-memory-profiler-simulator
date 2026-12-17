@@ -173,6 +173,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
     if (mode === 'below') {
       const next = `${props.program.slice(0, end)}\n${props.program.slice(end)}`;
       props.onProgramChange(next, true);
+      props.onSelectLine(lineNum + 1);
       requestAnimationFrame(() => {
         el.focus();
         el.setSelectionRange(end + 1, end + 1);
@@ -183,6 +184,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
     if (mode === 'above') {
       const next = `${props.program.slice(0, start)}\n${props.program.slice(start)}`;
       props.onProgramChange(next, true);
+      props.onSelectLine(lineNum);
       requestAnimationFrame(() => {
         el.focus();
         el.setSelectionRange(start, start);
