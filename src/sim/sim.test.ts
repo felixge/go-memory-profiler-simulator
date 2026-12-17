@@ -6,12 +6,17 @@ import { decodeUrlState, encodeUrlState } from './urlState';
 import { validateProgram } from './validator';
 
 describe('parser & validator', () => {
-  it('validates all preset programs', () => {
+  it('validates all preset programs and reaches steady state in both modes', () => {
     for (const preset of PRESET_PROGRAMS) {
       const parsed = parseProgram(preset.code);
       expect(parsed.error, preset.id).toBeNull();
       const validated = validateProgram(parsed.events);
       expect(validated.valid, `${preset.id}: ${validated.error?.message}`).toBe(true);
+      for (const mode of ['current', 'cl870304'] as const) {
+        const final = simulateProgram(parsed.events, mode).at(-1)!;
+        expect(final.publishedCycle, `${preset.id} (${mode})`).not.toBeNull();
+        expect(final.publishedCycle!, `${preset.id} (${mode})`).toBeGreaterThanOrEqual(2);
+      }
     }
   });
 

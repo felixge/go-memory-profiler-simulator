@@ -57,7 +57,11 @@ ExportProfile(Name: "during Sweep 1", Rss: 180)
 Sweep(Bytes: 50, Stack: 1)
 SweepComplete()
 // Sweep phase 1 done: CL 870304 uses MT 1 RSS (120)
-ExportProfile(Name: "after Sweep 1", Rss: 250)`,
+ExportProfile(Name: "after Sweep 1", Rss: 250)
+// 2nd GC enters steady state (publishes cycle 2 with MT 1 RSS 120)
+SweepTermination()
+MarkTermination(Rss: 260)
+ExportProfile(Name: "after MT 2", Rss: 300)`,
   },
   {
     id: 'steady-state',
