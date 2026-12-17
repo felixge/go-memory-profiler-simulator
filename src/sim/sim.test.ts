@@ -47,6 +47,15 @@ describe('parser & validator', () => {
     );
     expect(validateProgram(p2.events).valid).toBe(false);
   });
+  it('rejects Free of objects allocated during marking (allocate-black)', () => {
+    const parsed = parseProgram(
+      'SweepTermination()\nAllocate(Bytes: 100, Stack: 1)\nMarkTermination(Rss: 100)\nFree(Bytes: 100, Stack: 1)'
+    );
+    expect(parsed.error).toBeNull();
+    const res = validateProgram(parsed.events);
+    expect(res.valid).toBe(false);
+    expect(res.error?.line).toBe(4);
+  });
 });
 
 describe('simulator engine', () => {
@@ -97,6 +106,35 @@ describe('simulator engine', () => {
     expect(clFinal.exports[0].rssSource).toBe('live');
     expect(clFinal.exports[1].rss).toBe(120);
     expect(clFinal.exports[1].rssSource).toBe('mt1');
+  });
+
+  it('uses MT1 RSS during GC 2 marking phase in cl870304 mode', () => {
+    const { events } = parseProgram(
+      'Allocate(Bytes: 100, Stack: 1)\nSweepTermination()\nMarkTermination(Rss: 120)\nSweepTermination()\nExportProfile(Name: "during mark 2", Rss: 250)'
+    );
+    const clFinal = simulateProgram(events, 'cl870304').at(-1)!;
+    expect(clFinal.exports[0].rss).toBe(120);
+    expect(clFinal.exports[0].rssSource).toBe('mt1');
+  });
+
+  it('RuntimeGC advances mProfCycle once and publishes C+1 via postSweep without double-counting', () => {
+    const { events } = parseProgram(
+      'Allocate(Bytes: 100, Stack: 1)\nRuntimeGC(Rss: 100)\nAllocate(Bytes: 200, Stack: 2)\nSweepTermination()\nMarkTermination(Rss: 300)\nExportProfile(Name: "after MT 2", Rss: 300)'
+    );
+    for (const mode of ['current', 'cl870304'] as const) {
+      const states = simulateProgram(events, mode);
+      const afterRtGc = states[2];
+      expect(afterRtGc.mProfCycle).toBe(1);
+      expect(afterRtGc.publishedCycle).toBe(2);
+      // Post-RuntimeGC alloc lands in cycle 3 (mProfCycle + 2 = 3)
+      const afterAlloc2 = states[3];
+      expect(afterAlloc2.tape[3].records[2]?.allocs).toBe(200);
+      // Subsequent MT advances mProfCycle 1 -> 2, skips re-publishing cycle 2, preserves RSS 100
+      const final = states.at(-1)!;
+      expect(final.mProfCycle).toBe(2);
+      expect(final.publishedCycle).toBe(2);
+      expect(final.exports[0].rss).toBe(100);
+    }
   });
 });
 

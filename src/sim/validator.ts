@@ -57,7 +57,9 @@ export function validateProgram(events: SimEvent[]): ValidationResult {
 
     if (ev.kind === 'Allocate') {
       unmarkedByStack[ev.stack] = (unmarkedByStack[ev.stack] ?? 0) + ev.bytes;
-    } else if (ev.kind === 'MarkTermination' || ev.kind === 'RuntimeGC') {
+    } else if (ev.kind === 'SweepTermination' || ev.kind === 'RuntimeGC') {
+      // Objects allocated before SweepTermination can be swept after the next MarkTermination;
+      // objects allocated during marking are allocated black and survive that sweep phase.
       for (const [stackStr, bytes] of Object.entries(unmarkedByStack)) {
         const stack = Number(stackStr);
         sweepableByStack[stack] = (sweepableByStack[stack] ?? 0) + bytes;
@@ -71,7 +73,7 @@ export function validateProgram(events: SimEvent[]): ValidationResult {
           error: {
             line: ev.line,
             eventIndex: i,
-            message: `Cannot Free ${ev.bytes} bytes at Stack ${ev.stack}: only ${available} sweepable bytes were allocated before the last MarkTermination.`,
+            message: `Cannot Free ${ev.bytes} bytes at Stack ${ev.stack}: only ${available} sweepable bytes were allocated before the last SweepTermination.`,
           },
         };
       }

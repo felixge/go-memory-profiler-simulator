@@ -14,8 +14,7 @@ export function simulateProgram(events: SimEvent[], mode: ProfilerMode): StepSta
   let finalCycle = 0;
   const allStacks = new Set<number>();
   for (const ev of events) {
-    if (ev.kind === 'MarkTermination') finalCycle += 1;
-    else if (ev.kind === 'RuntimeGC') finalCycle += 2;
+    if (ev.kind === 'MarkTermination' || ev.kind === 'RuntimeGC') finalCycle += 1;
     else if (ev.kind === 'Allocate' || ev.kind === 'Free') allStacks.add(ev.stack);
   }
   const fixedMaxCycle = Math.max(2, finalCycle + 2);
@@ -81,9 +80,10 @@ class Simulator {
         break;
 
       case 'RuntimeGC':
-        // Synchronous GC: ST -> MT (captures RSS) -> full sweep -> flush/publish.
+        // Synchronous GC: ST -> MT (advances cycle once, captures RSS, publishes C)
+        // -> synchronous full sweep -> mProf_PostSweep (publishes C+1 without advancing).
         this.advanceAndPublish(ev.rss);
-        this.advanceAndPublish(null);
+        this.postSweep();
         this.phase = 'sweep_done';
         break;
 
@@ -104,10 +104,14 @@ class Simulator {
     }
   }
 
-  private shouldPublish(cycle: number): boolean {
-    if (this.mode === 'current') {
-      return true;
+  private postSweep(): void {
+    const cycle = this.mProfCycle + 1;
+    if (this.shouldPublish(cycle)) {
+      this.publishCycle(cycle);
     }
+  }
+
+  private shouldPublish(cycle: number): boolean {
     if (this.publishedCycle === null) {
       // CL 870304: cycle 1 is always empty; cycle 2 is the first complete cycle.
       return cycle === 2;
@@ -161,9 +165,7 @@ class Simulator {
           }
         }
         const pubSlot = this.ensureSlot(this.publishedCycle ?? 0);
-        if (ev.rss !== null) {
-          pubSlot.rss = ev.rss;
-        }
+        pubSlot.rss = ev.rss;
         note = 'Fallback: folded all future[0..2] into active';
       }
 
@@ -199,9 +201,16 @@ class Simulator {
 
     // Pre-steady-state: read cycle 2 non-destructively (excludes post-MT1 cycle 3 allocs).
     const slot2 = this.ensureSlot(2);
-    const useMt1Metrics = this.mProfCycle === 1 && this.phase === 'sweep_done' && slot2.rss !== null;
+    const isSweepDone = this.phase === 'sweep_done' || this.phase === 'marking';
+    const useMt1Metrics = this.mProfCycle === 1 && isSweepDone;
     const rss = useMt1Metrics ? slot2.rss : ev.rss;
-    const rssSource = useMt1Metrics ? 'mt1' : ev.rss !== null ? 'live' : 'none';
+    const rssSource = useMt1Metrics
+      ? slot2.rss !== null
+        ? 'mt1'
+        : 'none'
+      : ev.rss !== null
+        ? 'live'
+        : 'none';
     const note = useMt1Metrics
       ? 'Pre-steady-state: non-destructive slot 2 + MT 1 RSS'
       : 'Pre-steady-state: non-destructive slot 2 + live RSS';
