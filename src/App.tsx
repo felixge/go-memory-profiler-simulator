@@ -41,6 +41,7 @@ export function App() {
   let editorActions: ProgramEditorActions | undefined;
   let pendingKey: string | null = null;
   let pendingKeyTimer: number | undefined;
+  let lastNormalEdit: 'dd' | 'dG' | null = null;
 
   const canUndo = createMemo(() => history().undoStack.length > 0);
   const canRedo = createMemo(() => history().redoStack.length > 0);
@@ -83,16 +84,27 @@ export function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
       const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') {
+        return;
+      }
       if (e.key === 'd' && noMod) {
         e.preventDefault();
         if (pendingKey === 'd') {
           clearPendingKey();
+          lastNormalEdit = 'dd';
           editorActions?.deleteActiveLine();
         } else {
           pendingKey = 'd';
           clearTimeout(pendingKeyTimer);
           pendingKeyTimer = window.setTimeout(clearPendingKey, 600);
         }
+        return;
+      }
+      if (e.key === 'G' && noMod && pendingKey === 'd') {
+        e.preventDefault();
+        clearPendingKey();
+        lastNormalEdit = 'dG';
+        deleteToEnd();
         return;
       }
       clearPendingKey();
@@ -129,6 +141,14 @@ export function App() {
       } else if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
         handleRedo();
+      } else if (e.key === '.' && noMod) {
+        if (lastNormalEdit === 'dd') {
+          e.preventDefault();
+          editorActions?.deleteActiveLine();
+        } else if (lastNormalEdit === 'dG') {
+          e.preventDefault();
+          deleteToEnd();
+        }
       } else if ((e.key === 's' || e.key === 'S') && noMod) {
         e.preventDefault();
         openShareModal();
@@ -272,6 +292,15 @@ export function App() {
         pushUrl(clampedLine(), next);
       }, 400);
     }
+  };
+
+  const deleteToEnd = () => {
+    const curLine = clampedLine();
+    const lines = program().split('\n');
+    const next = curLine <= 1 ? '' : lines.slice(0, curLine - 1).join('\n');
+    const nextLine = curLine <= 1 ? 1 : curLine - 1;
+    handleProgramChange(next, true);
+    setLine(nextLine);
   };
 
   const handleEditorFocusChange = (focused: boolean) => {
