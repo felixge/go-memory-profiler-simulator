@@ -120,6 +120,13 @@ export function App() {
   };
 
   const handlePresetChange = (id: string) => {
+    if (id === '__new__') {
+      clearTimeout(editDebounce);
+      setProgram('');
+      setPc(0);
+      pushUrl(mode(), 0, '');
+      return;
+    }
     const preset = PRESET_PROGRAMS.find((p) => p.id === id);
     if (!preset) return;
     clearTimeout(editDebounce);
@@ -157,6 +164,9 @@ export function App() {
           >
             <option value="" disabled>
               Custom program
+            </option>
+            <option value="__new__" title="Start with an empty program">
+              + New Program
             </option>
             <For each={PRESET_PROGRAMS}>
               {(p) => (
