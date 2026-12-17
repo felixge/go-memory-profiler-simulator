@@ -83,6 +83,14 @@ export function App() {
       ) {
         e.preventDefault();
         focusEditor?.();
+      } else if (
+        (e.key === 's' || e.key === 'S') &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        openShareModal();
       }
     };
 
@@ -234,7 +242,7 @@ export function App() {
             </span>
           </div>
 
-          <button type="button" class="share-btn" title="Share program and link" onClick={openShareModal}>
+          <button type="button" class="share-btn" title="Share program and link (S)" onClick={openShareModal}>
             Share
           </button>
         </div>
@@ -248,6 +256,7 @@ export function App() {
               <span><kbd>↑</kbd><kbd>↓</kbd> Step</span>
               <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
               <span><kbd>Enter</kbd> Edit</span>
+              <span><kbd>S</kbd> Share</span>
               <span><kbd>Click line number</kbd> Jump to PC</span>
               <span><kbd>Browser Back / Fwd</kbd> History</span>
             </>
