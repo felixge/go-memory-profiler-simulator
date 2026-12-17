@@ -299,7 +299,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
     const el = textareaRef;
     if (!el) return;
 
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'Enter') {
       e.preventDefault();
       const cursor = el.selectionStart ?? props.program.length;
       const lineNum = getLineNumberAtCursor(props.program, cursor);

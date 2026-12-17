@@ -51,6 +51,11 @@ export function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'Enter') {
+        e.preventDefault();
+        stepTo(maxPc());
+        return;
+      }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -235,6 +240,7 @@ export function App() {
         >
           <span><kbd>Esc</kbd> Step mode</span>
           <span><kbd>⌘+Enter</kbd> Run to line</span>
+          <span><kbd>⇧+⌘+Enter</kbd> Run to end</span>
           <span><kbd>Ctrl+Space</kbd> Autocomplete</span>
           <span><kbd>Tab</kbd> Next placeholder</span>
         </Show>
