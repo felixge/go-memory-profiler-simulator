@@ -300,6 +300,23 @@ body,
   box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.18);
 }
 
+.editor-panel:not(.is-focused) .editor-code-wrap {
+  background: #f3f6f9;
+}
+
+.editor-panel:not(.is-focused) .editor-gutter {
+  background: #eaeef2;
+}
+
+.editor-panel:not(.is-focused) .hl-line:not(.is-current):not(.is-error) {
+  opacity: 0.72;
+  filter: saturate(0.55);
+}
+
+.editor-panel:not(.is-focused) .gutter-line:not(.is-current):not(.is-error) {
+  opacity: 0.75;
+}
+
 .editor-body {
   display: flex;
   flex: 1;
@@ -316,6 +333,7 @@ body,
   padding: 8px 0;
   user-select: none;
   flex-shrink: 0;
+  transition: background-color 120ms ease;
 }
 
 .gutter-line {
@@ -367,6 +385,7 @@ body,
   min-width: 0;
   overflow: hidden;
   background: var(--surface);
+  transition: background-color 120ms ease;
 }
 
 .editor-highlight,
@@ -395,6 +414,7 @@ body,
   min-height: 20px;
   margin: 0 -10px;
   padding: 0 10px;
+  transition: opacity 120ms ease, filter 120ms ease;
 }
 
 .hl-line.is-current {
