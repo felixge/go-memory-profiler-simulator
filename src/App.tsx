@@ -62,33 +62,25 @@ export function App() {
       }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || (e.key === 'j' && noMod)) {
         e.preventDefault();
         stepTo(pc() + 1);
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || (e.key === 'k' && noMod)) {
         e.preventDefault();
         stepTo(pc() - 1);
-      } else if (e.key === 'Home') {
+      } else if (e.key === 'Home' || (e.key === 'g' && noMod)) {
         e.preventDefault();
         stepTo(0);
-      } else if (e.key === 'End') {
+      } else if (e.key === 'End' || (e.key === 'G' && noMod)) {
         e.preventDefault();
         stepTo(maxPc());
       } else if (
-        e.key === 'Enter' &&
-        tag !== 'BUTTON' &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey
+        ((e.key === 'i' && noMod) || (e.key === 'Enter' && tag !== 'BUTTON' && noMod))
       ) {
         e.preventDefault();
         editorActions?.focus();
-      } else if (
-        (e.key === 's' || e.key === 'S') &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey
-      ) {
+      } else if ((e.key === 's' || e.key === 'S') && noMod) {
         e.preventDefault();
         openShareModal();
       }
@@ -253,56 +245,72 @@ export function App() {
           when={editorFocused()}
           fallback={
             <>
-              <button type="button" class="shortcut-action" onClick={() => editorActions?.focus()}>
-                Edit <kbd>Enter</kbd>
-              </button>
-              <button type="button" class="shortcut-action" onClick={openShareModal}>
-                Share <kbd>S</kbd>
+              <span class="vim-mode-pill">NORMAL</span>
+              <button
+                type="button"
+                class="shortcut-action"
+                title="Enter Insert mode (i or Enter)"
+                onClick={() => editorActions?.focus()}
+              >
+                Insert <kbd>i</kbd>
               </button>
               <button
                 type="button"
                 class="shortcut-action"
+                title="Previous step (k or ↑)"
                 disabled={clampedPc() === 0}
                 onClick={() => stepTo(clampedPc() - 1)}
               >
-                Step <kbd>↑</kbd>
+                Prev <kbd>k</kbd>
               </button>
               <button
                 type="button"
                 class="shortcut-action"
+                title="Next step (j or ↓)"
                 disabled={clampedPc() >= maxPc()}
                 onClick={() => stepTo(clampedPc() + 1)}
               >
-                Step <kbd>↓</kbd>
+                Next <kbd>j</kbd>
               </button>
               <button
                 type="button"
                 class="shortcut-action"
+                title="Jump to start (g or Home)"
                 disabled={clampedPc() === 0}
                 onClick={() => stepTo(0)}
               >
-                Start <kbd>Home</kbd>
+                Start <kbd>g</kbd>
               </button>
               <button
                 type="button"
                 class="shortcut-action"
+                title="Jump to end (G or End)"
                 disabled={clampedPc() >= maxPc()}
                 onClick={() => stepTo(maxPc())}
               >
-                End <kbd>End</kbd>
+                End <kbd>G</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                title="Share program and link (s)"
+                onClick={openShareModal}
+              >
+                Share <kbd>s</kbd>
               </button>
               <span class="shortcut-hint">Click line # to jump</span>
               <span class="shortcut-hint">Back / Fwd: history</span>
             </>
           }
         >
+          <span class="vim-mode-pill is-insert">INSERT</span>
           <button
             type="button"
             class="shortcut-action"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editorActions?.blur()}
           >
-            Step mode <kbd>Esc</kbd>
+            Normal <kbd>Esc</kbd>
           </button>
           <button
             type="button"
