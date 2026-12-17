@@ -1,7 +1,7 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { ExportsSidebar } from './components/ExportsSidebar';
 import { ProfilerState } from './components/ProfilerState';
-import { ProgramEditor } from './components/ProgramEditor';
+import { ProgramEditor, type ProgramEditorActions } from './components/ProgramEditor';
 import { ShareModal } from './components/ShareModal';
 import { simulateProgram } from './sim/engine';
 import { parseProgram } from './sim/parser';
@@ -29,7 +29,7 @@ export function App() {
   const [shareUrl, setShareUrl] = createSignal('');
 
   let editDebounce: number | undefined;
-  let focusEditor: (() => void) | undefined;
+  let editorActions: ProgramEditorActions | undefined;
 
   const pushUrl = (nextPc: number, nextProgram: string) => {
     const hash = encodeUrlState({ pc: nextPc, program: nextProgram });
@@ -82,7 +82,7 @@ export function App() {
         !e.altKey
       ) {
         e.preventDefault();
-        focusEditor?.();
+        editorActions?.focus();
       } else if (
         (e.key === 's' || e.key === 'S') &&
         !e.metaKey &&
@@ -248,25 +248,80 @@ export function App() {
         </div>
       </header>
 
-      <div class="shortcut-bar">
+      <div class={`shortcut-bar ${editorFocused() ? 'is-focused' : ''}`}>
         <Show
           when={editorFocused()}
           fallback={
             <>
-              <span><kbd>↑</kbd><kbd>↓</kbd> Step</span>
-              <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
-              <span><kbd>Enter</kbd> Edit</span>
-              <span><kbd>S</kbd> Share</span>
-              <span><kbd>Click line number</kbd> Jump to PC</span>
-              <span><kbd>Browser Back / Fwd</kbd> History</span>
+              <button type="button" class="shortcut-action" onClick={() => editorActions?.focus()}>
+                Edit <kbd>Enter</kbd>
+              </button>
+              <button type="button" class="shortcut-action" onClick={openShareModal}>
+                Share <kbd>S</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                disabled={clampedPc() === 0}
+                onClick={() => stepTo(clampedPc() - 1)}
+              >
+                Step <kbd>↑</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                disabled={clampedPc() >= maxPc()}
+                onClick={() => stepTo(clampedPc() + 1)}
+              >
+                Step <kbd>↓</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                disabled={clampedPc() === 0}
+                onClick={() => stepTo(0)}
+              >
+                Start <kbd>Home</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                disabled={clampedPc() >= maxPc()}
+                onClick={() => stepTo(maxPc())}
+              >
+                End <kbd>End</kbd>
+              </button>
+              <span class="shortcut-hint">Click line # to jump</span>
+              <span class="shortcut-hint">Back / Fwd: history</span>
             </>
           }
         >
-          <span><kbd>Esc</kbd> Step mode</span>
-          <span><kbd>⌘+Enter</kbd> Run to line</span>
-          <span><kbd>⇧+⌘+Enter</kbd> Run to end</span>
-          <span><kbd>Ctrl+Space</kbd> Autocomplete</span>
-          <span><kbd>Tab</kbd> Next placeholder</span>
+          <button
+            type="button"
+            class="shortcut-action"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editorActions?.blur()}
+          >
+            Step mode <kbd>Esc</kbd>
+          </button>
+          <button
+            type="button"
+            class="shortcut-action"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editorActions?.runToCursorLine()}
+          >
+            Run to line <kbd>⌘+Enter</kbd>
+          </button>
+          <button
+            type="button"
+            class="shortcut-action"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => stepTo(maxPc())}
+          >
+            Run to end <kbd>⇧+⌘+Enter</kbd>
+          </button>
+          <span class="shortcut-hint"><kbd>Ctrl+Space</kbd> Autocomplete</span>
+          <span class="shortcut-hint"><kbd>Tab</kbd> Next placeholder</span>
         </Show>
       </div>
 
@@ -279,8 +334,8 @@ export function App() {
             error={error()}
             focused={editorFocused()}
             onFocusChange={setEditorFocused}
-            onRegisterFocus={(fn) => {
-              focusEditor = fn;
+            onRegisterActions={(actions) => {
+              editorActions = actions;
             }}
             onProgramChange={handleProgramChange}
             onSelectPc={stepTo}

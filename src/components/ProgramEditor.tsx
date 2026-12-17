@@ -2,6 +2,12 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 import type { ProgramError, SimEvent } from '../sim/types';
 import { getPhaseBeforeLine, isEventValidInPhase } from '../sim/validator';
 
+export interface ProgramEditorActions {
+  focus: () => void;
+  blur: () => void;
+  runToCursorLine: () => void;
+}
+
 interface ProgramEditorProps {
   program: string;
   events: SimEvent[];
@@ -9,7 +15,7 @@ interface ProgramEditorProps {
   error: ProgramError | null;
   focused: boolean;
   onFocusChange: (focused: boolean) => void;
-  onRegisterFocus?: (focusFn: () => void) => void;
+  onRegisterActions?: (actions: ProgramEditorActions) => void;
   onProgramChange: (next: string, immediateHistory?: boolean) => void;
   onSelectPc: (pc: number) => void;
 }
@@ -131,9 +137,19 @@ export function ProgramEditor(props: ProgramEditorProps) {
   let gutterRef: HTMLDivElement | undefined;
   let highlightRef: HTMLDivElement | undefined;
 
+  const runToCursorLine = () => {
+    const cursor = textareaRef?.selectionStart ?? props.program.length;
+    const lineNum = getLineNumberAtCursor(props.program, cursor);
+    props.onSelectPc(findPcForLine(props.events, lineNum));
+  };
+
   const setTextareaRef = (el: HTMLTextAreaElement) => {
     textareaRef = el;
-    props.onRegisterFocus?.(() => el.focus());
+    props.onRegisterActions?.({
+      focus: () => el.focus(),
+      blur: () => el.blur(),
+      runToCursorLine,
+    });
   };
 
   const [acOpen, setAcOpen] = createSignal(false);
@@ -301,9 +317,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
 
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'Enter') {
       e.preventDefault();
-      const cursor = el.selectionStart ?? props.program.length;
-      const lineNum = getLineNumberAtCursor(props.program, cursor);
-      props.onSelectPc(findPcForLine(props.events, lineNum));
+      runToCursorLine();
       return;
     }
 
