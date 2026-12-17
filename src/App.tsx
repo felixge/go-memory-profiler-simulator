@@ -223,7 +223,7 @@ export function App() {
       <div class="shortcut-bar">
         <span><kbd>←</kbd><kbd>→</kbd> Step</span>
         <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
-        <span><kbd>Click line</kbd> Jump to PC</span>
+        <span><kbd>Click line number</kbd> Jump to PC</span>
         <span><kbd>Browser Back / Fwd</kbd> History</span>
       </div>
 
