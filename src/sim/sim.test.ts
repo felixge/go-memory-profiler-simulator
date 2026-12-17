@@ -142,9 +142,9 @@ describe('simulator engine', () => {
 });
 
 describe('urlState', () => {
-  it('round-trips pc and program without mode param', () => {
+  it('round-trips line and program without mode param', () => {
     const state = {
-      pc: 4,
+      line: 4,
       program: 'Allocate(Bytes: 100, Stack: 1)\nSweepTermination()',
     };
     const encoded = encodeUrlState(state);
@@ -154,7 +154,7 @@ describe('urlState', () => {
 
   it('decodes legacy URLs that include a mode param', () => {
     const state = {
-      pc: 2,
+      line: 2,
       program: 'Allocate(Bytes: 100, Stack: 1)',
     };
     const legacy = `${encodeUrlState(state)}&m=cur`;

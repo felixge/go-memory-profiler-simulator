@@ -7,7 +7,7 @@ interface ExportsSidebarProps {
   clExports: ExportedProfile[];
   stacks: number[];
   showRss: boolean;
-  onSelectPc: (pc: number) => void;
+  onSelectLine: (line: number) => void;
 }
 
 export function ExportsSidebar(props: ExportsSidebarProps) {
@@ -24,7 +24,7 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
       <div class="panel-header">
         <span
           class="panel-title"
-          title="Profiles exported up to the current PC, comparing Current vs CL 870304. Click a card to jump to its PC."
+          title="Profiles exported up to the current line, comparing Current vs CL 870304. Click a card to jump to its line."
         >
           Exported Profiles
         </span>
@@ -47,8 +47,8 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
               return (
                 <div
                   class={`export-card ${hasDiff() ? 'has-diff' : ''}`}
-                  title={`Line ${curExp.line}, PC ${curExp.pc} — click to jump\nCurrent: ${curExp.note}\nCL 870304: ${clExp()?.note ?? ''}`}
-                  onClick={() => props.onSelectPc(curExp.pc)}
+                  title={`Line ${curExp.line} — click to jump\nCurrent: ${curExp.note}\nCL 870304: ${clExp()?.note ?? ''}`}
+                  onClick={() => props.onSelectLine(curExp.line)}
                 >
                   <div class="export-card-head">
                     <span class="export-id">{curExp.name ?? `#${curExp.exportIndex}`}</span>

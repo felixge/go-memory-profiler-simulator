@@ -15,7 +15,7 @@ function initialUrlState() {
   if (fromUrl) return fromUrl;
   const code = PRESET_PROGRAMS[0].code;
   return {
-    pc: parseProgram(code).events.length,
+    line: code.split('\n').length,
     program: code,
   };
 }
@@ -23,7 +23,7 @@ function initialUrlState() {
 export function App() {
   const init = initialUrlState();
   const [program, setProgram] = createSignal<string>(init.program);
-  const [pc, setPc] = createSignal<number>(init.pc);
+  const [line, setLine] = createSignal<number>(init.line);
   const [editorFocused, setEditorFocused] = createSignal<boolean>(false);
   const [shareOpen, setShareOpen] = createSignal(false);
   const [shareUrl, setShareUrl] = createSignal('');
@@ -38,8 +38,8 @@ export function App() {
     clearTimeout(pendingKeyTimer);
   };
 
-  const pushUrl = (nextPc: number, nextProgram: string) => {
-    const hash = encodeUrlState({ pc: nextPc, program: nextProgram });
+  const pushUrl = (nextLine: number, nextProgram: string) => {
+    const hash = encodeUrlState({ line: nextLine, program: nextProgram });
     if (window.location.hash !== hash) {
       window.history.pushState(null, '', hash);
     }
@@ -47,7 +47,7 @@ export function App() {
 
   onMount(() => {
     // Ensure initial URL has encoded state without adding an extra history entry.
-    const hash = encodeUrlState({ pc: pc(), program: program() });
+    const hash = encodeUrlState({ line: line(), program: program() });
     if (window.location.hash !== hash) {
       window.history.replaceState(null, '', hash);
     }
@@ -57,14 +57,14 @@ export function App() {
       if (!decoded) return;
       clearTimeout(editDebounce);
       setProgram(decoded.program);
-      setPc(decoded.pc);
+      setLine(decoded.line);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (shareOpen()) return;
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'Enter') {
         e.preventDefault();
-        stepTo(maxPc());
+        goToLine(totalLines());
         return;
       }
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -85,16 +85,16 @@ export function App() {
       clearPendingKey();
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || (e.key === 'j' && noMod)) {
         e.preventDefault();
-        stepTo(pc() + 1);
+        goToLine(clampedLine() + 1);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || (e.key === 'k' && noMod)) {
         e.preventDefault();
-        stepTo(pc() - 1);
+        goToLine(clampedLine() - 1);
       } else if (e.key === 'Home' || (e.key === 'g' && noMod)) {
         e.preventDefault();
-        stepTo(0);
+        goToLine(1);
       } else if (e.key === 'End' || (e.key === 'G' && noMod)) {
         e.preventDefault();
-        stepTo(maxPc());
+        goToLine(totalLines());
       } else if (
         ((e.key === 'i' || e.key === 'I') && noMod) ||
         (e.key === 'Enter' && tag !== 'BUTTON' && noMod)
@@ -147,10 +147,20 @@ export function App() {
   const currentStates = createMemo<StepState[]>(() => simulateProgram(validPrefix(), 'current'));
   const clStates = createMemo<StepState[]>(() => simulateProgram(validPrefix(), 'cl870304'));
 
-  const maxPc = createMemo(() => Math.max(0, currentStates().length - 1));
-  const clampedPc = createMemo(() => Math.min(Math.max(0, pc()), maxPc()));
-  const currentState = createMemo(() => currentStates()[clampedPc()]);
-  const clState = createMemo(() => clStates()[clampedPc()]);
+  const totalLines = createMemo(() => Math.max(1, program().split('\n').length));
+  const clampedLine = createMemo(() => Math.min(Math.max(1, line()), totalLines()));
+  const executedEventCount = createMemo(() => {
+    const evs = validPrefix();
+    const curLine = clampedLine();
+    let count = 0;
+    for (let i = 0; i < evs.length; i++) {
+      if (evs[i].line <= curLine) count = i + 1;
+      else break;
+    }
+    return count;
+  });
+  const currentState = createMemo(() => currentStates()[executedEventCount()]);
+  const clState = createMemo(() => clStates()[executedEventCount()]);
   const hasRss = createMemo(() =>
     parsed().events.some(
       (ev) =>
@@ -164,10 +174,10 @@ export function App() {
     return match ? match.id : '';
   });
 
-  const stepTo = (target: number) => {
-    const clamped = Math.min(Math.max(0, target), maxPc());
-    if (clamped === clampedPc() && clamped === pc()) return;
-    setPc(clamped);
+  const goToLine = (target: number) => {
+    const clamped = Math.min(Math.max(1, target), totalLines());
+    if (clamped === clampedLine() && clamped === line()) return;
+    setLine(clamped);
     pushUrl(clamped, program());
   };
 
@@ -175,34 +185,34 @@ export function App() {
     if (id === '__new__') {
       clearTimeout(editDebounce);
       setProgram('');
-      setPc(0);
-      pushUrl(0, '');
+      setLine(1);
+      pushUrl(1, '');
       return;
     }
     const preset = PRESET_PROGRAMS.find((p) => p.id === id);
     if (!preset) return;
     clearTimeout(editDebounce);
-    const endPc = parseProgram(preset.code).events.length;
+    const endLine = preset.code.split('\n').length;
     setProgram(preset.code);
-    setPc(endPc);
-    pushUrl(endPc, preset.code);
+    setLine(endLine);
+    pushUrl(endLine, preset.code);
   };
 
   const handleProgramChange = (next: string, immediateHistory = false) => {
     setProgram(next);
     clearTimeout(editDebounce);
     if (immediateHistory) {
-      pushUrl(clampedPc(), next);
+      pushUrl(clampedLine(), next);
     } else {
       editDebounce = window.setTimeout(() => {
-        pushUrl(clampedPc(), next);
+        pushUrl(clampedLine(), next);
       }, 400);
     }
   };
 
   const openShareModal = () => {
     clearTimeout(editDebounce);
-    pushUrl(clampedPc(), program());
+    pushUrl(clampedLine(), program());
     setShareUrl(window.location.href);
     setShareOpen(true);
   };
@@ -238,20 +248,20 @@ export function App() {
         </div>
 
         <div class="topbar-right">
-          <div class="step-controls" role="group" aria-label="Step controls">
-            <button type="button" class="step-btn" title="Reset to PC 0" disabled={clampedPc() === 0} onClick={() => stepTo(0)}>
+          <div class="step-controls" role="group" aria-label="Line controls">
+            <button type="button" class="step-btn" title="Jump to Line 1" disabled={clampedLine() <= 1} onClick={() => goToLine(1)}>
               |&lt;
             </button>
-            <button type="button" class="step-btn" title="Previous step (↑ / ←)" disabled={clampedPc() === 0} onClick={() => stepTo(clampedPc() - 1)}>
+            <button type="button" class="step-btn" title="Previous line (k or ↑)" disabled={clampedLine() <= 1} onClick={() => goToLine(clampedLine() - 1)}>
               &lt;
             </button>
-            <span class="pc-pill" title="Program Counter (events executed / total valid events)">
-              PC {clampedPc()}/{maxPc()}
+            <span class="line-pill" title="Current line (1-indexed / total lines)">
+              Line {clampedLine()}/{totalLines()}
             </span>
-            <button type="button" class="step-btn" title="Next step (↓ / →)" disabled={clampedPc() >= maxPc()} onClick={() => stepTo(clampedPc() + 1)}>
+            <button type="button" class="step-btn" title="Next line (j or ↓)" disabled={clampedLine() >= totalLines()} onClick={() => goToLine(clampedLine() + 1)}>
               &gt;
             </button>
-            <button type="button" class="step-btn" title="Jump to end" disabled={clampedPc() >= maxPc()} onClick={() => stepTo(maxPc())}>
+            <button type="button" class="step-btn" title="Jump to last line" disabled={clampedLine() >= totalLines()} onClick={() => goToLine(totalLines())}>
               &gt;|
             </button>
           </div>
@@ -288,18 +298,18 @@ export function App() {
               <button
                 type="button"
                 class="shortcut-action"
-                title="Previous step (k or ↑)"
-                disabled={clampedPc() === 0}
-                onClick={() => stepTo(clampedPc() - 1)}
+                title="Previous line (k or ↑)"
+                disabled={clampedLine() <= 1}
+                onClick={() => goToLine(clampedLine() - 1)}
               >
                 Prev <kbd>k</kbd>
               </button>
               <button
                 type="button"
                 class="shortcut-action"
-                title="Next step (j or ↓)"
-                disabled={clampedPc() >= maxPc()}
-                onClick={() => stepTo(clampedPc() + 1)}
+                title="Next line (j or ↓)"
+                disabled={clampedLine() >= totalLines()}
+                onClick={() => goToLine(clampedLine() + 1)}
               >
                 Next <kbd>j</kbd>
               </button>
@@ -307,8 +317,8 @@ export function App() {
                 type="button"
                 class="shortcut-action"
                 title="Jump to start (g or Home)"
-                disabled={clampedPc() === 0}
-                onClick={() => stepTo(0)}
+                disabled={clampedLine() <= 1}
+                onClick={() => goToLine(1)}
               >
                 Start <kbd>g</kbd>
               </button>
@@ -316,8 +326,8 @@ export function App() {
                 type="button"
                 class="shortcut-action"
                 title="Jump to end (G or End)"
-                disabled={clampedPc() >= maxPc()}
-                onClick={() => stepTo(maxPc())}
+                disabled={clampedLine() >= totalLines()}
+                onClick={() => goToLine(totalLines())}
               >
                 End <kbd>G</kbd>
               </button>
@@ -355,7 +365,7 @@ export function App() {
             type="button"
             class="shortcut-action"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => stepTo(maxPc())}
+            onClick={() => goToLine(totalLines())}
           >
             Run to end <kbd>⇧+⌘+Enter</kbd>
           </button>
@@ -368,7 +378,7 @@ export function App() {
           <ProgramEditor
             program={program()}
             events={parsed().events}
-            pc={clampedPc()}
+            line={clampedLine()}
             error={error()}
             focused={editorFocused()}
             onFocusChange={setEditorFocused}
@@ -376,14 +386,14 @@ export function App() {
               editorActions = actions;
             }}
             onProgramChange={handleProgramChange}
-            onSelectPc={stepTo}
+            onSelectLine={goToLine}
           />
           <ExportsSidebar
             currentExports={currentState().exports}
             clExports={clState().exports}
             stacks={currentState().stacks}
             showRss={hasRss()}
-            onSelectPc={stepTo}
+            onSelectLine={goToLine}
           />
         </div>
 

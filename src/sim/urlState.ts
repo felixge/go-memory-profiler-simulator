@@ -1,11 +1,11 @@
 export interface UrlSimState {
-  pc: number;
+  line: number;
   program: string;
 }
 
 export function encodeUrlState(state: UrlSimState): string {
   const params = new URLSearchParams();
-  params.set('pc', String(state.pc));
+  params.set('line', String(state.line));
   params.set('p', toBase64Url(state.program));
   return `#${params.toString()}`;
 }
@@ -20,9 +20,10 @@ export function decodeUrlState(hash: string): UrlSimState | null {
 
   try {
     const program = fromBase64Url(p);
-    const pcNum = Number(params.get('pc') ?? '0');
-    const pc = Number.isInteger(pcNum) && pcNum >= 0 ? pcNum : 0;
-    return { pc, program };
+    const rawLine = params.get('line') ?? params.get('pc') ?? '1';
+    const lineNum = Number(rawLine);
+    const line = Number.isInteger(lineNum) && lineNum >= 1 ? lineNum : 1;
+    return { line, program };
   } catch {
     return null;
   }

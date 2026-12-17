@@ -145,7 +145,7 @@ body,
   cursor: default;
 }
 
-.pc-pill {
+.line-pill {
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;

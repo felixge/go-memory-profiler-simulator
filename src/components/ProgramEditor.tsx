@@ -14,13 +14,13 @@ export interface ProgramEditorActions {
 interface ProgramEditorProps {
   program: string;
   events: SimEvent[];
-  pc: number;
+  line: number;
   error: ProgramError | null;
   focused: boolean;
   onFocusChange: (focused: boolean) => void;
   onRegisterActions?: (actions: ProgramEditorActions) => void;
   onProgramChange: (next: string, immediateHistory?: boolean) => void;
-  onSelectPc: (pc: number) => void;
+  onSelectLine: (line: number) => void;
 }
 
 interface AutocompleteItem {
@@ -161,13 +161,13 @@ export function ProgramEditor(props: ProgramEditorProps) {
   const runToCursorLine = () => {
     const cursor = textareaRef?.selectionStart ?? props.program.length;
     const lineNum = getLineNumberAtCursor(props.program, cursor);
-    props.onSelectPc(findPcForLine(props.events, lineNum));
+    props.onSelectLine(lineNum);
   };
 
   const enterInsert = (mode: InsertMode = 'start') => {
     const el = textareaRef;
     if (!el) return;
-    const lineNum = activeLine() ?? 1;
+    const lineNum = props.line;
     const { start, end } = getLineRange(props.program, lineNum);
 
     if (mode === 'below') {
@@ -196,8 +196,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
   };
 
   const deleteActiveLine = () => {
-    const lineNum = activeLine();
-    if (lineNum === null) return;
+    const lineNum = props.line;
     const allLines = props.program.split('\n');
     if (lineNum < 1 || lineNum > allLines.length) return;
     allLines.splice(lineNum - 1, 1);
@@ -222,19 +221,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
 
   const lines = createMemo(() => props.program.split('\n'));
 
-  // Map 1-indexed line number -> 1-indexed PC (eventIndex + 1)
-  const lineToPc = createMemo(() => {
-    const map = new Map<number, number>();
-    props.events.forEach((ev, idx) => {
-      map.set(ev.line, idx + 1);
-    });
-    return map;
-  });
-
-  const activeLine = createMemo(() => {
-    if (props.pc <= 0 || props.pc > props.events.length) return null;
-    return props.events[props.pc - 1].line;
-  });
+  const activeLine = () => props.line;
 
   const acContext = createMemo(() => {
     if (!acOpen()) return null;
@@ -456,26 +443,14 @@ export function ProgramEditor(props: ProgramEditorProps) {
           <For each={lines()}>
             {(_, idx) => {
               const lineNum = () => idx() + 1;
-              const eventPc = () => lineToPc().get(lineNum()) ?? null;
               const isCurrent = () => activeLine() === lineNum();
               const isError = () => props.error?.line === lineNum();
               return (
                 <button
                   type="button"
-                  class={`gutter-line ${isCurrent() ? 'is-current' : ''} ${isError() ? 'is-error' : ''} ${
-                    eventPc() !== null ? 'is-clickable' : ''
-                  }`}
-                  title={
-                    isError()
-                      ? props.error!.message
-                      : eventPc() !== null
-                        ? `Jump to PC ${eventPc()}`
-                        : `Line ${lineNum()}`
-                  }
-                  onClick={() => {
-                    const target = eventPc();
-                    if (target !== null) props.onSelectPc(target);
-                  }}
+                  class={`gutter-line is-clickable ${isCurrent() ? 'is-current' : ''} ${isError() ? 'is-error' : ''}`}
+                  title={isError() ? props.error!.message : `Jump to Line ${lineNum()}`}
+                  onClick={() => props.onSelectLine(lineNum())}
                 >
                   <span class="gutter-marker">{isError() ? '!' : isCurrent() ? '▶' : ''}</span>
                   <span class="gutter-num">{lineNum()}</span>
