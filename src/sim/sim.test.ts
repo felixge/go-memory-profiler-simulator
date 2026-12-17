@@ -71,9 +71,9 @@ describe('simulator engine', () => {
     const curStates = simulateProgram(events, 'current');
     const curFinal = curStates[curStates.length - 1];
     expect(curFinal.exports).toHaveLength(3);
-    // Stack 1 in-use: 750 after Sweep 1, 750 after Sweep 2, 0 after MT 3
-    expect(curFinal.exports[0].records[1].allocs - curFinal.exports[0].records[1].frees).toBe(750);
-    expect(curFinal.exports[1].records[1].allocs - curFinal.exports[1].records[1].frees).toBe(750);
+    // Stack 1 in-use: 7537 after 1st GC, 7537 after 2nd GC, 0 after 3rd GC
+    expect(curFinal.exports[0].records[1].allocs - curFinal.exports[0].records[1].frees).toBe(7537);
+    expect(curFinal.exports[1].records[1].allocs - curFinal.exports[1].records[1].frees).toBe(7537);
     expect(curFinal.exports[2].records[1].allocs - curFinal.exports[2].records[1].frees).toBe(0);
 
     const clStates = simulateProgram(events, 'cl870304');

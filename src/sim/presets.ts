@@ -7,22 +7,27 @@ export const PRESET_PROGRAMS: PresetProgram[] = [
     tooltip:
       'After 1st automatic GC, Current Go folds post-MT1 allocs (cycle 3) into active, overestimating live memory until GC 3. CL 870304 reads only cycle 2 non-destructively.',
     code: `// https://github.com/golang/go/issues/82938 — runtime: heap profile reports garbage as in use until the third GC
+
+// allocateUntilGC(1)
 SweepTermination()
 MarkTermination()
-SweepComplete()
-// Garbage allocated AFTER MT 1 (lands in cycle 3)
-Allocate(Bytes: 750, Stack: 1)
-ExportProfile(Name: "after Sweep 1")
-// 2nd GC
+// sink = allocGarbage()
+Allocate(Bytes: 7537, Stack: 1)
+// report("after 1st GC")
+ExportProfile(Name: "after 1st GC")
+
+// allocateUntilGC(2)
 SweepTermination()
 MarkTermination()
-Sweep(Bytes: 750, Stack: 1)
-SweepComplete()
-ExportProfile(Name: "after Sweep 2")
-// 3rd GC
+// report("after 2nd GC")
+ExportProfile(Name: "after 2nd GC")
+Sweep(Bytes: 7537, Stack: 1)
+
+// allocateUntilGC(3)
 SweepTermination()
 MarkTermination()
-ExportProfile(Name: "after MT 3")`,
+// report("after 3rd GC")
+ExportProfile(Name: "after 3rd GC")`,
   },
   {
     id: 'issue-81967',
