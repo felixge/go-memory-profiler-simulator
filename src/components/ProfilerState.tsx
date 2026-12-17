@@ -144,7 +144,11 @@ function ModeStateBand(props: ModeStateBandProps) {
                             !recordsEqual(slot.records[stack], props.other.tape[idx()]?.records[stack]);
                           return (
                             <td class={slot.role ? `is-live role-${slot.role}` : 'is-past'}>
-                              <TripleCell record={slot.records[stack]} diff={diff()} />
+                              <TripleCell
+                                record={slot.records[stack]}
+                                compareTo={props.other.tape[idx()]?.records[stack]}
+                                diff={diff()}
+                              />
                             </td>
                           );
                         }}
@@ -234,6 +238,7 @@ function ModeStateBand(props: ModeStateBandProps) {
                         <td class="active-cell">
                           <TripleCell
                             record={props.state.active[stack]}
+                            compareTo={props.other.active[stack]}
                             highlightInUse
                             diff={activeDiff()}
                           />
@@ -247,7 +252,11 @@ function ModeStateBand(props: ModeStateBandProps) {
                               );
                             return (
                               <td class={`is-live ${slot.role ? `role-${slot.role}` : ''}`}>
-                                <TripleCell record={slot.records[stack]} diff={diff()} />
+                                <TripleCell
+                                  record={slot.records[stack]}
+                                  compareTo={props.other.ring[idx()]?.records[stack]}
+                                  diff={diff()}
+                                />
                               </td>
                             );
                           }}

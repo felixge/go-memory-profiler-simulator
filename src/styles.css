@@ -649,15 +649,11 @@ td.rss-cell.is-diff {
   opacity: 0.45;
 }
 
-.triple-cell.is-diff {
-  border-color: var(--diff-border);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--diff-border) 55%, transparent);
+.tc-box.is-diff {
   background: var(--diff-bg);
-}
-
-.triple-cell.is-diff .tc-inuse {
-  background: color-mix(in srgb, var(--diff-bg) 85%, #ffd8b5);
   color: var(--diff-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--diff-border);
 }
 
 .tc-box {

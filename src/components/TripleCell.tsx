@@ -2,6 +2,7 @@ import type { StackRecord } from '../sim/types';
 
 interface TripleCellProps {
   record?: StackRecord;
+  compareTo?: StackRecord;
   highlightInUse?: boolean;
   diff?: boolean;
 }
@@ -16,16 +17,31 @@ export function TripleCell(props: TripleCellProps) {
   const inUse = () => allocs() - frees();
   const isZero = () => allocs() === 0 && frees() === 0;
 
+  const otherAllocs = () => props.compareTo?.allocs ?? 0;
+  const otherFrees = () => props.compareTo?.frees ?? 0;
+  const otherInUse = () => otherAllocs() - otherFrees();
+
+  const allocDiff = () => Boolean(props.diff) && allocs() !== otherAllocs();
+  const freeDiff = () => Boolean(props.diff) && frees() !== otherFrees();
+  const inUseDiff = () => Boolean(props.diff) && inUse() !== otherInUse();
+  const anyDiff = () => allocDiff() || freeDiff() || inUseDiff();
+
   return (
-    <div class={`triple-cell ${isZero() && !props.diff ? 'is-zero' : ''} ${props.diff ? 'is-diff' : ''}`}>
-      <span class="tc-box tc-alloc" title={`Allocs: ${allocs()} B`}>
+    <div class={`triple-cell ${isZero() && !anyDiff() ? 'is-zero' : ''}`}>
+      <span
+        class={`tc-box tc-alloc ${allocDiff() ? 'is-diff' : ''}`}
+        title={`Allocs: ${allocs()} B`}
+      >
         {allocs()}
       </span>
-      <span class="tc-box tc-free" title={`Frees: ${frees()} B`}>
+      <span
+        class={`tc-box tc-free ${freeDiff() ? 'is-diff' : ''}`}
+        title={`Frees: ${frees()} B`}
+      >
         {frees()}
       </span>
       <span
-        class={`tc-box tc-inuse ${props.highlightInUse && inUse() > 0 ? 'has-inuse' : ''}`}
+        class={`tc-box tc-inuse ${props.highlightInUse && inUse() > 0 ? 'has-inuse' : ''} ${inUseDiff() ? 'is-diff' : ''}`}
         title={`InUse: ${inUse()} B (Allocs - Frees)`}
       >
         {inUse()}

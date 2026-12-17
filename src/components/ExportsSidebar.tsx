@@ -86,11 +86,13 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
                             </span>
                             <TripleCell
                               record={curExp.records[stack]}
+                              compareTo={clExp()?.records[stack]}
                               highlightInUse
                               diff={diff()}
                             />
                             <TripleCell
                               record={clExp()?.records[stack]}
+                              compareTo={curExp.records[stack]}
                               highlightInUse
                               diff={diff()}
                             />
