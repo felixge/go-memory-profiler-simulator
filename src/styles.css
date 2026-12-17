@@ -188,6 +188,31 @@ body,
   color: var(--alc-text);
 }
 
+/* Shortcut bar */
+.shortcut-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.shortcut-bar kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  margin-right: 2px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
 /* Main workspace */
 .workspace {
   flex: 1;
@@ -336,20 +361,72 @@ body,
   font-size: 10px;
 }
 
-.editor-textarea {
+.editor-code-wrap {
+  position: relative;
   flex: 1;
-  border: none;
-  outline: none;
-  resize: none;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.editor-highlight,
+.editor-textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: 8px 10px;
   font-family: var(--mono);
   font-size: 12px;
   line-height: 20px;
-  color: var(--text);
-  background: var(--surface);
-  overflow: auto;
   tab-size: 2;
+  white-space: pre;
+  overflow: auto;
 }
+
+.editor-highlight {
+  pointer-events: none;
+  color: var(--text);
+}
+
+.hl-line {
+  min-height: 20px;
+  margin: 0 -10px;
+  padding: 0 10px;
+}
+
+.hl-line.is-current {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.hl-line.is-error {
+  background: color-mix(in srgb, var(--danger-soft) 75%, transparent);
+}
+
+.editor-textarea {
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+}
+
+.editor-textarea::selection {
+  background: rgba(9, 105, 218, 0.22);
+}
+
+.tok-alloc { color: #116329; font-weight: 700; }
+.tok-free { color: #9a3412; font-weight: 700; }
+.tok-gc { color: #5b21b6; font-weight: 700; }
+.tok-export { color: #0969da; font-weight: 700; }
+.tok-unknown { color: var(--danger); font-weight: 700; }
+.tok-key { color: #57606a; }
+.tok-num { color: #0550ae; }
+.tok-string { color: #0a3069; }
+.tok-comment { color: #6e7781; font-style: italic; }
+.tok-punct { color: #8c959f; }
 
 .error-bar {
   padding: 6px 10px;

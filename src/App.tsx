@@ -12,10 +12,11 @@ import { validateProgram } from './sim/validator';
 function initialUrlState() {
   const fromUrl = decodeUrlState(window.location.hash);
   if (fromUrl) return fromUrl;
+  const code = PRESET_PROGRAMS[0].code;
   return {
     mode: 'current' as ProfilerMode,
-    pc: 0,
-    program: PRESET_PROGRAMS[0].code,
+    pc: parseProgram(code).events.length,
+    program: code,
   };
 }
 
@@ -59,6 +60,12 @@ export function App() {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stepTo(pc() - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        stepTo(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        stepTo(maxPc());
       }
     };
 
@@ -116,9 +123,10 @@ export function App() {
     const preset = PRESET_PROGRAMS.find((p) => p.id === id);
     if (!preset) return;
     clearTimeout(editDebounce);
+    const endPc = parseProgram(preset.code).events.length;
     setProgram(preset.code);
-    setPc(0);
-    pushUrl(mode(), 0, preset.code);
+    setPc(endPc);
+    pushUrl(mode(), endPc, preset.code);
   };
 
   const handleProgramChange = (next: string, immediateHistory = false) => {
@@ -211,6 +219,13 @@ export function App() {
           </div>
         </div>
       </header>
+
+      <div class="shortcut-bar">
+        <span><kbd>←</kbd><kbd>→</kbd> Step</span>
+        <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
+        <span><kbd>Click line</kbd> Jump to PC</span>
+        <span><kbd>Browser Back / Fwd</kbd> History</span>
+      </div>
 
       <main class="workspace">
         <div class="upper-grid">

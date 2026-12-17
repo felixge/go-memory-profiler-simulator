@@ -27,6 +27,7 @@ const QUICK_BUTTONS: { label: string; snippet: string; tooltip: string; group: s
 export function ProgramEditor(props: ProgramEditorProps) {
   let textareaRef: HTMLTextAreaElement | undefined;
   let gutterRef: HTMLDivElement | undefined;
+  let highlightRef: HTMLDivElement | undefined;
 
   const lines = createMemo(() => props.program.split('\n'));
 
@@ -45,8 +46,11 @@ export function ProgramEditor(props: ProgramEditorProps) {
   });
 
   const handleScroll = () => {
-    if (textareaRef && gutterRef) {
-      gutterRef.scrollTop = textareaRef.scrollTop;
+    if (!textareaRef) return;
+    if (gutterRef) gutterRef.scrollTop = textareaRef.scrollTop;
+    if (highlightRef) {
+      highlightRef.scrollTop = textareaRef.scrollTop;
+      highlightRef.scrollLeft = textareaRef.scrollLeft;
     }
   };
 
@@ -125,15 +129,35 @@ export function ProgramEditor(props: ProgramEditorProps) {
           </For>
         </div>
 
-        <textarea
-          ref={textareaRef}
-          class="editor-textarea"
-          value={props.program}
-          spellcheck={false}
-          wrap="off"
-          onInput={(e) => props.onProgramChange(e.currentTarget.value, false)}
-          onScroll={handleScroll}
-        />
+        <div class="editor-code-wrap">
+          <div class="editor-highlight" ref={highlightRef} aria-hidden="true">
+            <For each={lines()}>
+              {(line, idx) => {
+                const lineNum = () => idx() + 1;
+                const isCurrent = () => activeLine() === lineNum();
+                const isError = () => props.error?.line === lineNum();
+                return (
+                  <div class={`hl-line ${isCurrent() ? 'is-current' : ''} ${isError() ? 'is-error' : ''}`}>
+                    <For each={tokenizeLine(line)}>
+                      {(tok) => <span class={tok.cls}>{tok.text}</span>}
+                    </For>
+                    {line.length === 0 ? '\u200B' : ''}
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+
+          <textarea
+            ref={textareaRef}
+            class="editor-textarea"
+            value={props.program}
+            spellcheck={false}
+            wrap="off"
+            onInput={(e) => props.onProgramChange(e.currentTarget.value, false)}
+            onScroll={handleScroll}
+          />
+        </div>
       </div>
 
       <Show when={props.error}>
@@ -145,4 +169,49 @@ export function ProgramEditor(props: ProgramEditorProps) {
       </Show>
     </section>
   );
+}
+
+interface Token {
+  text: string;
+  cls: string;
+}
+
+const EVENT_CLASS: Record<string, string> = {
+  Allocate: 'tok-alloc',
+  Free: 'tok-free',
+  SweepTermination: 'tok-gc',
+  MarkTermination: 'tok-gc',
+  SweepComplete: 'tok-gc',
+  RuntimeGC: 'tok-gc',
+  ExportProfile: 'tok-export',
+};
+
+const TOKEN_RE = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b([A-Za-z_][A-Za-z0-9_]*)\b(?=\s*\()|\b([A-Za-z_][A-Za-z0-9_]*)\b(?=\s*[:=])|\b(\d+)\b|([(),:=])/g;
+
+function tokenizeLine(line: string): Token[] {
+  const tokens: Token[] = [];
+  let last = 0;
+
+  for (const m of line.matchAll(TOKEN_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) {
+      tokens.push({ text: line.slice(last, idx), cls: 'tok-plain' });
+    }
+    const text = m[0];
+    let cls = 'tok-plain';
+    if (m[1]) cls = 'tok-comment';
+    else if (m[2]) cls = 'tok-string';
+    else if (m[3]) cls = EVENT_CLASS[m[3]] ?? 'tok-unknown';
+    else if (m[4]) cls = 'tok-key';
+    else if (m[5]) cls = 'tok-num';
+    else if (m[6]) cls = 'tok-punct';
+
+    tokens.push({ text, cls });
+    last = idx + text.length;
+  }
+
+  if (last < line.length) {
+    tokens.push({ text: line.slice(last), cls: 'tok-plain' });
+  }
+  return tokens;
 }
