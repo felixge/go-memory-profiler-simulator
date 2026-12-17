@@ -6,7 +6,8 @@ export const PRESET_PROGRAMS: PresetProgram[] = [
     name: 'Issue #82938 (Post-MT1 Overestimation)',
     tooltip:
       'After 1st automatic GC, Current Go folds post-MT1 allocs (cycle 3) into active, overestimating live memory until GC 3. CL 870304 reads only cycle 2 non-destructively.',
-    code: `// Issue #82938: premature live-object overestimation after 1st automatic GC
+    code: `// https://github.com/golang/go/issues/82938
+// Premature live-object overestimation after 1st automatic GC
 Allocate(Bytes: 100, Stack: 1)
 SweepTermination()
 MarkTermination(Rss: 100)
@@ -31,7 +32,8 @@ ExportProfile(Name: "after MT 3", Rss: 100)`,
     name: 'Issue #81967 (Frozen Early Profiles)',
     tooltip:
       'Repeated profile exports before the 1st GC freeze at the first snapshot in Current Go because the fallback destructively populates active. CL 870304 reads cycle 2 non-destructively.',
-    code: `// Issue #81967: repeated early profiles before 1st GC
+    code: `// https://github.com/golang/go/issues/81967
+// Repeated early profiles before 1st GC
 Allocate(Bytes: 100, Stack: 1)
 ExportProfile(Name: "before ST 1 (#1)", Rss: 100)
 Allocate(Bytes: 200, Stack: 1)

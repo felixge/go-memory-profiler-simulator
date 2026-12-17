@@ -389,6 +389,7 @@ body,
 }
 
 .editor-highlight {
+  z-index: 2;
   pointer-events: none;
   color: var(--text);
 }
@@ -408,6 +409,7 @@ body,
 }
 
 .editor-textarea {
+  z-index: 1;
   border: none;
   outline: none;
   resize: none;
@@ -432,6 +434,13 @@ body,
 .tok-num { color: #0550ae; }
 .tok-string { color: #0a3069; }
 .tok-comment { color: #6e7781; font-style: italic; }
+.tok-link {
+  pointer-events: auto;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tok-link:hover { color: #0550ae; }
 .tok-punct { color: #8c959f; }
 
 .error-bar {

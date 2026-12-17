@@ -139,7 +139,21 @@ export function ProgramEditor(props: ProgramEditorProps) {
                 return (
                   <div class={`hl-line ${isCurrent() ? 'is-current' : ''} ${isError() ? 'is-error' : ''}`}>
                     <For each={tokenizeLine(line)}>
-                      {(tok) => <span class={tok.cls}>{tok.text}</span>}
+                      {(tok) =>
+                        tok.href ? (
+                          <a
+                            class={tok.cls}
+                            href={tok.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Open ${tok.href}`}
+                          >
+                            {tok.text}
+                          </a>
+                        ) : (
+                          <span class={tok.cls}>{tok.text}</span>
+                        )
+                      }
                     </For>
                     {line.length === 0 ? '\u200B' : ''}
                   </div>
@@ -174,6 +188,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
 interface Token {
   text: string;
   cls: string;
+  href?: string;
 }
 
 const EVENT_CLASS: Record<string, string> = {
@@ -187,6 +202,25 @@ const EVENT_CLASS: Record<string, string> = {
 };
 
 const TOKEN_RE = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b([A-Za-z_][A-Za-z0-9_]*)\b(?=\s*\()|\b([A-Za-z_][A-Za-z0-9_]*)\b(?=\s*[:=])|\b(\d+)\b|([(),:=])/g;
+const URL_RE = /(https?:\/\/[^\s]+)/g;
+
+function tokenizeComment(comment: string): Token[] {
+  const out: Token[] = [];
+  let last = 0;
+  for (const m of comment.matchAll(URL_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) {
+      out.push({ text: comment.slice(last, idx), cls: 'tok-comment' });
+    }
+    const url = m[0];
+    out.push({ text: url, cls: 'tok-comment tok-link', href: url });
+    last = idx + url.length;
+  }
+  if (last < comment.length) {
+    out.push({ text: comment.slice(last), cls: 'tok-comment' });
+  }
+  return out;
+}
 
 function tokenizeLine(line: string): Token[] {
   const tokens: Token[] = [];
@@ -198,15 +232,17 @@ function tokenizeLine(line: string): Token[] {
       tokens.push({ text: line.slice(last, idx), cls: 'tok-plain' });
     }
     const text = m[0];
-    let cls = 'tok-plain';
-    if (m[1]) cls = 'tok-comment';
-    else if (m[2]) cls = 'tok-string';
-    else if (m[3]) cls = EVENT_CLASS[m[3]] ?? 'tok-unknown';
-    else if (m[4]) cls = 'tok-key';
-    else if (m[5]) cls = 'tok-num';
-    else if (m[6]) cls = 'tok-punct';
-
-    tokens.push({ text, cls });
+    if (m[1]) {
+      tokens.push(...tokenizeComment(text));
+    } else {
+      let cls = 'tok-plain';
+      if (m[2]) cls = 'tok-string';
+      else if (m[3]) cls = EVENT_CLASS[m[3]] ?? 'tok-unknown';
+      else if (m[4]) cls = 'tok-key';
+      else if (m[5]) cls = 'tok-num';
+      else if (m[6]) cls = 'tok-punct';
+      tokens.push({ text, cls });
+    }
     last = idx + text.length;
   }
 
