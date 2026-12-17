@@ -301,20 +301,20 @@ body,
 }
 
 .editor-panel:not(.is-focused) .editor-code-wrap {
-  background: #f3f6f9;
+  background: #fafbfc;
 }
 
 .editor-panel:not(.is-focused) .editor-gutter {
-  background: #eaeef2;
+  background: #edf0f3;
 }
 
 .editor-panel:not(.is-focused) .hl-line:not(.is-current):not(.is-error) {
-  opacity: 0.72;
-  filter: saturate(0.55);
+  opacity: 0.9;
+  filter: saturate(0.85);
 }
 
 .editor-panel:not(.is-focused) .gutter-line:not(.is-current):not(.is-error) {
-  opacity: 0.75;
+  opacity: 0.9;
 }
 
 .editor-body {
