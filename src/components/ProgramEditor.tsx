@@ -21,7 +21,7 @@ const QUICK_BUTTONS: { label: string; snippet: string; tooltip: string; group: s
   { label: '+MT', snippet: 'MarkTermination(Rss: 100)', tooltip: 'Insert MarkTermination(Rss: 100)', group: 'gc' },
   { label: '+SweepDone', snippet: 'SweepComplete()', tooltip: 'Insert SweepComplete()', group: 'gc' },
   { label: '+RuntimeGC', snippet: 'RuntimeGC(Rss: 100)', tooltip: 'Insert RuntimeGC(Rss: 100)', group: 'gc' },
-  { label: '+Export', snippet: 'ExportProfile(ID: 1, Rss: 100)', tooltip: 'Insert ExportProfile(ID: 1, Rss: 100)', group: 'export' },
+  { label: '+Export', snippet: 'ExportProfile(Name: "snapshot", Rss: 100)', tooltip: 'Insert ExportProfile(Name: "snapshot", Rss: 100)', group: 'export' },
 ];
 
 export function ProgramEditor(props: ProgramEditorProps) {

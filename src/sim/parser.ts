@@ -95,13 +95,12 @@ function parseLine(raw: string, line: number): SimEvent | { message: string } {
     }
 
     case 'ExportProfile': {
-      const id = optionalNonNegInt(args, 'id', 'ID');
-      if (id !== null && typeof id !== 'number') return id;
+      const name = optionalString(args, 'name');
       const rss = optionalNonNegInt(args, 'rss', 'Rss');
       if (rss !== null && typeof rss !== 'number') return rss;
-      const extra = checkAllowedKeys(args, ['id', 'rss']);
+      const extra = checkAllowedKeys(args, ['name', 'rss']);
       if (extra) return extra;
-      return { kind: 'ExportProfile', id, rss, line };
+      return { kind: 'ExportProfile', name, rss, line };
     }
 
     default:
@@ -149,6 +148,18 @@ function requirePositiveInt(
     return { message: `Argument "${displayName}" must be a positive integer, got "${args[key]}".` };
   }
   return n;
+}
+
+function optionalString(args: Record<string, string>, key: string): string | null {
+  if (!(key in args)) return null;
+  const raw = args[key].trim();
+  if (
+    (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) ||
+    (raw.startsWith("'") && raw.endsWith("'") && raw.length >= 2)
+  ) {
+    return raw.slice(1, -1);
+  }
+  return raw;
 }
 
 function optionalNonNegInt(

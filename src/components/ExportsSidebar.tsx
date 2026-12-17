@@ -28,7 +28,7 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
           <table class="sim-table exports-table">
             <thead>
               <tr>
-                <th title="Export index / ID">ID</th>
+                <th title="Export name">Name</th>
                 <th title="Captured RSS metric (hover value for source)">RSS</th>
                 <For each={props.stacks}>
                   {(stack) => <th title={`Stack trace ${stack}`}>S{stack}</th>}
@@ -44,7 +44,7 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
                     onClick={() => props.onSelectPc(exp.pc)}
                   >
                     <td class="id-cell">
-                      <span class="export-id">{exp.id !== null ? `#${exp.id}` : `#${exp.exportIndex}`}</span>
+                      <span class="export-id">{exp.name ?? `#${exp.exportIndex}`}</span>
                     </td>
                     <td class="rss-cell" title={`RSS source: ${exp.rssSource} — ${exp.note}`}>
                       {exp.rss !== null ? (

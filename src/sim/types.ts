@@ -9,7 +9,7 @@ export type SimEvent =
   | { kind: 'MarkTermination'; rss: number | null; line: number }
   | { kind: 'SweepComplete'; line: number }
   | { kind: 'RuntimeGC'; rss: number | null; line: number }
-  | { kind: 'ExportProfile'; id: number | null; rss: number | null; line: number };
+  | { kind: 'ExportProfile'; name: string | null; rss: number | null; line: number };
 
 export interface ProgramError {
   line: number; // 1-indexed line number in the editor
@@ -52,7 +52,7 @@ export interface RingSlot {
 
 export interface ExportedProfile {
   exportIndex: number;
-  id: number | null;
+  name: string | null;
   pc: number;
   line: number;
   records: Record<number, StackRecord>;

@@ -156,7 +156,7 @@ class Simulator {
       const pubSlot = this.ensureSlot(this.publishedCycle ?? 0);
       this.exports.push({
         exportIndex,
-        id: ev.id,
+        name: ev.name,
         pc,
         line: ev.line,
         records: cloneRecords(this.active),
@@ -172,7 +172,7 @@ class Simulator {
       const pubSlot = this.ensureSlot(this.publishedCycle);
       this.exports.push({
         exportIndex,
-        id: ev.id,
+        name: ev.name,
         pc,
         line: ev.line,
         records: cloneRecords(this.active),
@@ -194,7 +194,7 @@ class Simulator {
 
     this.exports.push({
       exportIndex,
-      id: ev.id,
+      name: ev.name,
       pc,
       line: ev.line,
       records: cloneRecords(slot2.records),
