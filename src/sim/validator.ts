@@ -20,7 +20,7 @@ const TRANSITIONS: Record<GCPhase, Partial<Record<EventKind, Transition>>> = {
   },
   sweeping: {
     Allocate: { next: 'sweeping' },
-    Free: { next: 'sweeping' },
+    Sweep: { next: 'sweeping' },
     ExportProfile: { next: 'sweeping' },
     SweepComplete: { next: 'sweep_done' },
     SweepTermination: { next: 'marking' },
@@ -80,7 +80,7 @@ export function validateProgram(events: SimEvent[]): ValidationResult {
         sweepableByStack[stack] = (sweepableByStack[stack] ?? 0) + bytes;
         unmarkedByStack[stack] = 0;
       }
-    } else if (ev.kind === 'Free') {
+    } else if (ev.kind === 'Sweep') {
       const available = sweepableByStack[ev.stack] ?? 0;
       if (ev.bytes > available) {
         return {
@@ -88,7 +88,7 @@ export function validateProgram(events: SimEvent[]): ValidationResult {
           error: {
             line: ev.line,
             eventIndex: i,
-            message: `Cannot Free ${ev.bytes} bytes at Stack ${ev.stack}: only ${available} sweepable bytes were allocated before the last SweepTermination.`,
+            message: `Cannot Sweep ${ev.bytes} bytes at Stack ${ev.stack}: only ${available} sweepable bytes were allocated before the last SweepTermination.`,
           },
         };
       }
@@ -107,8 +107,8 @@ function explainInvalidTransition(phase: GCPhase, kind: EventKind): string {
       if (kind === 'MarkTermination') {
         return 'MarkTermination() cannot occur before SweepTermination() (ST starts a GC cycle).';
       }
-      if (kind === 'Free') {
-        return 'Free() cannot occur before the first MarkTermination() (no sweep phase has started yet).';
+      if (kind === 'Sweep') {
+        return 'Sweep() cannot occur before the first MarkTermination() (no sweep phase has started yet).';
       }
       if (kind === 'SweepComplete') {
         return 'SweepComplete() cannot occur before a sweep phase has started.';
@@ -118,8 +118,8 @@ function explainInvalidTransition(phase: GCPhase, kind: EventKind): string {
       if (kind === 'SweepTermination') {
         return 'SweepTermination() cannot occur twice in a row; expected MarkTermination() next.';
       }
-      if (kind === 'Free') {
-        return 'Free() cannot occur during marking (sweeping finished at SweepTermination).';
+      if (kind === 'Sweep') {
+        return 'Sweep() cannot occur during marking (sweeping finished at SweepTermination).';
       }
       if (kind === 'SweepComplete') {
         return 'SweepComplete() cannot occur during marking.';
@@ -134,8 +134,8 @@ function explainInvalidTransition(phase: GCPhase, kind: EventKind): string {
       }
       break;
     case 'sweep_done':
-      if (kind === 'Free') {
-        return 'Free() cannot occur after SweepComplete() (no remaining spans to sweep until next MarkTermination).';
+      if (kind === 'Sweep') {
+        return 'Sweep() cannot occur after SweepComplete() (no remaining spans to sweep until next MarkTermination).';
       }
       if (kind === 'MarkTermination') {
         return 'MarkTermination() cannot occur without SweepTermination() first.';

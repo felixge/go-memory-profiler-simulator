@@ -61,7 +61,7 @@ function makeAutocompleteItem(
 
 const AUTOCOMPLETE_ITEMS: AutocompleteItem[] = [
   makeAutocompleteItem('Allocate', 'Allocate(Bytes: ${100}, Stack: ${1})', 'alloc'),
-  makeAutocompleteItem('Free', 'Free(Bytes: ${100}, Stack: ${1})', 'free'),
+  makeAutocompleteItem('Sweep', 'Sweep(Bytes: ${100}, Stack: ${1})', 'sweep'),
   makeAutocompleteItem('SweepTermination', 'SweepTermination()', 'st'),
   makeAutocompleteItem('MarkTermination', 'MarkTermination(Rss: ${100})', 'mt'),
   makeAutocompleteItem('SweepComplete', 'SweepComplete()', 'sweep'),
@@ -479,7 +479,7 @@ interface Token {
 
 const EVENT_CLASS: Record<string, string> = {
   Allocate: 'tok-alloc',
-  Free: 'tok-free',
+  Sweep: 'tok-free',
   SweepTermination: 'tok-st',
   MarkTermination: 'tok-mt',
   SweepComplete: 'tok-sweep',

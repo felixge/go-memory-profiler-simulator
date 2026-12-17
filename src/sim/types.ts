@@ -4,7 +4,7 @@ export type GCPhase = 'initial' | 'marking' | 'sweeping' | 'sweep_done';
 
 export type SimEvent =
   | { kind: 'Allocate'; bytes: number; stack: number; line: number }
-  | { kind: 'Free'; bytes: number; stack: number; line: number }
+  | { kind: 'Sweep'; bytes: number; stack: number; line: number }
   | { kind: 'SweepTermination'; line: number }
   | { kind: 'MarkTermination'; rss: number | null; line: number }
   | { kind: 'SweepComplete'; line: number }

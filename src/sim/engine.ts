@@ -15,7 +15,7 @@ export function simulateProgram(events: SimEvent[], mode: ProfilerMode): StepSta
   const allStacks = new Set<number>();
   for (const ev of events) {
     if (ev.kind === 'MarkTermination' || ev.kind === 'RuntimeGC') finalCycle += 1;
-    else if (ev.kind === 'Allocate' || ev.kind === 'Free') allStacks.add(ev.stack);
+    else if (ev.kind === 'Allocate' || ev.kind === 'Sweep') allStacks.add(ev.stack);
   }
   const fixedMaxCycle = Math.max(2, finalCycle + 2);
 
@@ -61,7 +61,7 @@ class Simulator {
         this.addAlloc(this.mProfCycle + 2, ev.stack, ev.bytes);
         break;
 
-      case 'Free':
+      case 'Sweep':
         this.stacks.add(ev.stack);
         this.addFree(this.mProfCycle + 1, ev.stack, ev.bytes);
         break;

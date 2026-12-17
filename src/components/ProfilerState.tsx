@@ -35,7 +35,7 @@ function roleTooltip(role: SlotRole, cycle: number): string {
     case 'publishing':
       return `Slot ${cycle} (+0): Publishing / Published (frees retained 1 cycle)`;
     case 'sweeping':
-      return `Slot ${cycle} (+1): Sweeping (Free() writes here)`;
+      return `Slot ${cycle} (+1): Sweeping (Sweep() writes here)`;
     case 'allocating':
       return `Slot ${cycle} (+2): Allocating (Allocate() writes here)`;
     default:

@@ -56,14 +56,14 @@ function parseLine(raw: string, line: number): SimEvent | { message: string } {
       return { kind: 'Allocate', bytes, stack, line };
     }
 
-    case 'Free': {
+    case 'Sweep': {
       const bytes = requirePositiveInt(args, 'bytes', 'Bytes');
       if (typeof bytes !== 'number') return bytes;
       const stack = requirePositiveInt(args, 'stack', 'Stack');
       if (typeof stack !== 'number') return stack;
       const extra = checkAllowedKeys(args, ['bytes', 'stack']);
       if (extra) return extra;
-      return { kind: 'Free', bytes, stack, line };
+      return { kind: 'Sweep', bytes, stack, line };
     }
 
     case 'SweepTermination': {
@@ -105,7 +105,7 @@ function parseLine(raw: string, line: number): SimEvent | { message: string } {
 
     default:
       return {
-        message: `Unknown event "${name}". Valid events: Allocate, Free, SweepTermination, MarkTermination, SweepComplete, RuntimeGC, ExportProfile.`,
+        message: `Unknown event "${name}". Valid events: Allocate, Sweep, SweepTermination, MarkTermination, SweepComplete, RuntimeGC, ExportProfile.`,
       };
   }
 }

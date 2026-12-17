@@ -38,18 +38,18 @@ describe('parser & validator', () => {
     expect(res.error?.line).toBe(3);
   });
 
-  it('rejects Free during marking or before first MT', () => {
-    const p1 = parseProgram('Allocate(Bytes: 100, Stack: 1)\nFree(Bytes: 50, Stack: 1)');
+  it('rejects Sweep during marking or before first MT', () => {
+    const p1 = parseProgram('Allocate(Bytes: 100, Stack: 1)\nSweep(Bytes: 50, Stack: 1)');
     expect(validateProgram(p1.events).valid).toBe(false);
 
     const p2 = parseProgram(
-      'Allocate(Bytes: 100, Stack: 1)\nSweepTermination()\nFree(Bytes: 50, Stack: 1)'
+      'Allocate(Bytes: 100, Stack: 1)\nSweepTermination()\nSweep(Bytes: 50, Stack: 1)'
     );
     expect(validateProgram(p2.events).valid).toBe(false);
   });
-  it('rejects Free of objects allocated during marking (allocate-black)', () => {
+  it('rejects Sweep of objects allocated during marking (allocate-black)', () => {
     const parsed = parseProgram(
-      'SweepTermination()\nAllocate(Bytes: 100, Stack: 1)\nMarkTermination(Rss: 100)\nFree(Bytes: 100, Stack: 1)'
+      'SweepTermination()\nAllocate(Bytes: 100, Stack: 1)\nMarkTermination(Rss: 100)\nSweep(Bytes: 100, Stack: 1)'
     );
     expect(parsed.error).toBeNull();
     const res = validateProgram(parsed.events);
