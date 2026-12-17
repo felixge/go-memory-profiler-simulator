@@ -34,6 +34,21 @@ const TRANSITIONS: Record<GCPhase, Partial<Record<EventKind, Transition>>> = {
   },
 };
 
+export function getPhaseBeforeLine(events: SimEvent[], line: number): GCPhase {
+  let phase: GCPhase = 'initial';
+  for (const ev of events) {
+    if (ev.line >= line) break;
+    const transition = TRANSITIONS[phase][ev.kind];
+    if (!transition) break;
+    phase = transition.next;
+  }
+  return phase;
+}
+
+export function isEventValidInPhase(phase: GCPhase, kind: EventKind): boolean {
+  return Boolean(TRANSITIONS[phase][kind]);
+}
+
 export function validateProgram(events: SimEvent[]): ValidationResult {
   let phase: GCPhase = 'initial';
   // Bytes allocated before the most recent MarkTermination and not yet freed.

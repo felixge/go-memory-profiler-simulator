@@ -1,5 +1,6 @@
-import { For, Show, createMemo } from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import type { ProgramError, SimEvent } from '../sim/types';
+import { getPhaseBeforeLine, isEventValidInPhase } from '../sim/validator';
 
 interface ProgramEditorProps {
   program: string;
@@ -10,24 +11,107 @@ interface ProgramEditorProps {
   onSelectPc: (pc: number) => void;
 }
 
-const QUICK_BUTTONS: { label: string; snippet: string; tooltip: string; group: string }[] = [
-  { label: '+Alloc s1', snippet: 'Allocate(Bytes: 100, Stack: 1)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 1)', group: 'alloc' },
-  { label: '+Alloc s2', snippet: 'Allocate(Bytes: 100, Stack: 2)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 2)', group: 'alloc' },
-  { label: '+Alloc s3', snippet: 'Allocate(Bytes: 100, Stack: 3)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 3)', group: 'alloc' },
-  { label: '+Free s1', snippet: 'Free(Bytes: 100, Stack: 1)', tooltip: 'Insert Free(Bytes: 100, Stack: 1)', group: 'free' },
-  { label: '+Free s2', snippet: 'Free(Bytes: 100, Stack: 2)', tooltip: 'Insert Free(Bytes: 100, Stack: 2)', group: 'free' },
-  { label: '+Free s3', snippet: 'Free(Bytes: 100, Stack: 3)', tooltip: 'Insert Free(Bytes: 100, Stack: 3)', group: 'free' },
-  { label: '+ST', snippet: 'SweepTermination()', tooltip: 'Insert SweepTermination()', group: 'st' },
-  { label: '+MT', snippet: 'MarkTermination(Rss: 100)', tooltip: 'Insert MarkTermination(Rss: 100)', group: 'mt' },
-  { label: '+SweepDone', snippet: 'SweepComplete()', tooltip: 'Insert SweepComplete()', group: 'sweep' },
-  { label: '+RuntimeGC', snippet: 'RuntimeGC(Rss: 100)', tooltip: 'Insert RuntimeGC(Rss: 100)', group: 'rtgc' },
-  { label: '+Export', snippet: 'ExportProfile(Name: "snapshot", Rss: 100)', tooltip: 'Insert ExportProfile(Name: "snapshot", Rss: 100)', group: 'export' },
+interface AutocompleteItem {
+  kind: SimEvent['kind'];
+  args: string;
+  snippet: string;
+  tabstops: [number, number][];
+  group: string;
+}
+
+interface SnippetSession {
+  lineStart: number;
+  lineEnd: number;
+  stops: { start: number; end: number }[];
+  index: number;
+}
+
+function makeAutocompleteItem(
+  kind: SimEvent['kind'],
+  template: string,
+  group: string,
+): AutocompleteItem {
+  let snippet = '';
+  const tabstops: [number, number][] = [];
+  let i = 0;
+  while (i < template.length) {
+    if (template[i] === '$' && template[i + 1] === '{') {
+      const close = template.indexOf('}', i + 2);
+      if (close !== -1) {
+        const value = template.slice(i + 2, close);
+        const start = snippet.length;
+        snippet += value;
+        tabstops.push([start, snippet.length]);
+        i = close + 1;
+        continue;
+      }
+    }
+    snippet += template[i];
+    i++;
+  }
+  const parenIdx = snippet.indexOf('(');
+  return {
+    kind,
+    args: parenIdx === -1 ? '' : snippet.slice(parenIdx),
+    snippet,
+    tabstops,
+    group,
+  };
+}
+
+const AUTOCOMPLETE_ITEMS: AutocompleteItem[] = [
+  makeAutocompleteItem('Allocate', 'Allocate(Bytes: ${100}, Stack: ${1})', 'alloc'),
+  makeAutocompleteItem('Free', 'Free(Bytes: ${100}, Stack: ${1})', 'free'),
+  makeAutocompleteItem('SweepTermination', 'SweepTermination()', 'st'),
+  makeAutocompleteItem('MarkTermination', 'MarkTermination(Rss: ${100})', 'mt'),
+  makeAutocompleteItem('SweepComplete', 'SweepComplete()', 'sweep'),
+  makeAutocompleteItem('RuntimeGC', 'RuntimeGC(Rss: ${100})', 'rtgc'),
+  makeAutocompleteItem('ExportProfile', 'ExportProfile(Name: "${snapshot}", Rss: ${100})', 'export'),
 ];
+
+const LINE_HEIGHT = 20;
+const EDITOR_PAD_TOP = 8;
+const EDITOR_PAD_LEFT = 10;
+const CHAR_WIDTH = 7.22;
+const PREFIX_RE = /^(\s*)([A-Za-z_][A-Za-z0-9_]*)?$/;
+
+interface PrefixContext {
+  lineNum: number;
+  indentLen: number;
+  tokenStart: number;
+  prefix: string;
+}
+
+function getPrefixContext(program: string, cursor: number): PrefixContext | null {
+  const lineStart = program.lastIndexOf('\n', cursor - 1) + 1;
+  const beforeCursor = program.slice(lineStart, cursor);
+  const match = PREFIX_RE.exec(beforeCursor);
+  if (!match) return null;
+
+  const indentLen = match[1].length;
+  const prefix = match[2] ?? '';
+  let lineNum = 1;
+  for (let i = 0; i < lineStart; i++) {
+    if (program.charCodeAt(i) === 10) lineNum++;
+  }
+  return {
+    lineNum,
+    indentLen,
+    tokenStart: lineStart + indentLen,
+    prefix,
+  };
+}
 
 export function ProgramEditor(props: ProgramEditorProps) {
   let textareaRef: HTMLTextAreaElement | undefined;
   let gutterRef: HTMLDivElement | undefined;
   let highlightRef: HTMLDivElement | undefined;
+
+  const [acOpen, setAcOpen] = createSignal(false);
+  const [acCursor, setAcCursor] = createSignal(0);
+  const [acSelected, setAcSelected] = createSignal(0);
+  const [acScroll, setAcScroll] = createSignal({ top: 0, left: 0 });
+  const [snippetSession, setSnippetSession] = createSignal<SnippetSession | null>(null);
 
   const lines = createMemo(() => props.program.split('\n'));
 
@@ -45,6 +129,44 @@ export function ProgramEditor(props: ProgramEditorProps) {
     return props.events[props.pc - 1].line;
   });
 
+  const acContext = createMemo(() => {
+    if (!acOpen()) return null;
+    return getPrefixContext(props.program, acCursor());
+  });
+
+  const acSuggestions = createMemo(() => {
+    const ctx = acContext();
+    if (!ctx) return [];
+    const lower = ctx.prefix.toLowerCase();
+    const phase = getPhaseBeforeLine(props.events, ctx.lineNum);
+    const matched = AUTOCOMPLETE_ITEMS
+      .filter((item) => item.kind.toLowerCase().startsWith(lower))
+      .map((item) => ({ ...item, valid: isEventValidInPhase(phase, item.kind) }));
+    const valid = matched.filter((item) => item.valid);
+    const invalid = matched.filter((item) => !item.valid);
+    return [...valid, ...invalid];
+  });
+
+  const acPosition = createMemo(() => {
+    const ctx = acContext();
+    const count = acSuggestions().length;
+    if (!ctx || count === 0) return { top: 0, left: 0 };
+
+    const scroll = acScroll();
+    const lineIdx = ctx.lineNum - 1;
+    const belowTop = EDITOR_PAD_TOP + (lineIdx + 1) * LINE_HEIGHT - scroll.top;
+    const estHeight = Math.min(count, 7) * 26 + 8;
+    const containerHeight = textareaRef?.clientHeight ?? 240;
+
+    let top = belowTop;
+    if (belowTop + estHeight > containerHeight) {
+      const aboveTop = EDITOR_PAD_TOP + lineIdx * LINE_HEIGHT - scroll.top - estHeight;
+      if (aboveTop >= 4) top = aboveTop;
+    }
+    const left = Math.max(8, EDITOR_PAD_LEFT + ctx.indentLen * CHAR_WIDTH - scroll.left);
+    return { top, left };
+  });
+
   const handleScroll = () => {
     if (!textareaRef) return;
     if (gutterRef) gutterRef.scrollTop = textareaRef.scrollTop;
@@ -52,49 +174,164 @@ export function ProgramEditor(props: ProgramEditorProps) {
       highlightRef.scrollTop = textareaRef.scrollTop;
       highlightRef.scrollLeft = textareaRef.scrollLeft;
     }
+    if (acOpen()) {
+      setAcScroll({ top: textareaRef.scrollTop, left: textareaRef.scrollLeft });
+    }
   };
 
-  const insertSnippet = (snippet: string) => {
+  const acceptSuggestion = (item: AutocompleteItem) => {
     const el = textareaRef;
-    if (!el) {
-      const sep = props.program.trimEnd().length ? '\n' : '';
-      props.onProgramChange(`${props.program.trimEnd()}${sep}${snippet}`, true);
+    const ctx = acContext();
+    if (!el || !ctx) return;
+
+    const cursor = acCursor();
+    const before = props.program.slice(0, ctx.tokenStart);
+    const after = props.program.slice(cursor);
+    const next = `${before}${item.snippet}${after}`;
+    setAcOpen(false);
+    props.onProgramChange(next, true);
+
+    if (item.tabstops.length > 0) {
+      const lineStart = next.lastIndexOf('\n', ctx.tokenStart - 1) + 1;
+      const lineEnd = ctx.tokenStart + item.snippet.length;
+      const stops = item.tabstops.map(([s, e]) => ({
+        start: ctx.tokenStart + s,
+        end: ctx.tokenStart + e,
+      }));
+      setSnippetSession({ lineStart, lineEnd, stops, index: 0 });
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(stops[0].start, stops[0].end);
+      });
+    } else {
+      setSnippetSession(null);
+      requestAnimationFrame(() => {
+        const nextCursor = ctx.tokenStart + item.snippet.length;
+        el.focus();
+        el.setSelectionRange(nextCursor, nextCursor);
+      });
+    }
+  };
+
+  const handleInput = (el: HTMLTextAreaElement) => {
+    const prevValue = props.program;
+    const value = el.value;
+    const session = snippetSession();
+
+    if (session) {
+      const delta = value.length - prevValue.length;
+      const cur = session.stops[session.index];
+      const selStart = el.selectionStart ?? value.length;
+      const selEnd = el.selectionEnd ?? value.length;
+      const newCurEnd = cur.end + delta;
+      const newLineEnd = session.lineEnd + delta;
+      const lineSlice = value.slice(session.lineStart, Math.max(session.lineStart, newLineEnd));
+
+      if (
+        !lineSlice.includes('\n') &&
+        newCurEnd >= cur.start &&
+        selStart >= cur.start &&
+        selEnd <= newCurEnd
+      ) {
+        const nextStops = session.stops.map((stop, idx) => {
+          if (idx < session.index) return stop;
+          if (idx === session.index) return { start: stop.start, end: newCurEnd };
+          return { start: stop.start + delta, end: stop.end + delta };
+        });
+        setSnippetSession({
+          ...session,
+          lineEnd: newLineEnd,
+          stops: nextStops,
+        });
+      } else {
+        setSnippetSession(null);
+      }
+    }
+
+    props.onProgramChange(value, false);
+
+    if (el.selectionStart !== el.selectionEnd) {
+      setAcOpen(false);
+      return;
+    }
+    const cursor = el.selectionStart ?? value.length;
+    const ctx = getPrefixContext(value, cursor);
+    if (ctx && ctx.prefix.length > 0) {
+      setAcCursor(cursor);
+      setAcSelected(0);
+      setAcScroll({ top: el.scrollTop, left: el.scrollLeft });
+      setAcOpen(true);
+    } else {
+      setAcOpen(false);
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    const el = textareaRef;
+    if (!el) return;
+
+    if (e.ctrlKey && e.code === 'Space') {
+      e.preventDefault();
+      if (el.selectionStart !== el.selectionEnd) return;
+      const cursor = el.selectionStart ?? props.program.length;
+      const ctx = getPrefixContext(props.program, cursor);
+      if (ctx) {
+        setAcCursor(cursor);
+        setAcSelected(0);
+        setAcScroll({ top: el.scrollTop, left: el.scrollLeft });
+        setAcOpen(true);
+      }
       return;
     }
 
-    const start = el.selectionStart ?? props.program.length;
-    const end = el.selectionEnd ?? props.program.length;
-    const before = props.program.slice(0, start);
-    const after = props.program.slice(end);
-    const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
-    const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : '';
-    const next = `${before}${prefix}${snippet}${suffix}${after}`;
-    props.onProgramChange(next, true);
+    const items = acSuggestions();
+    if (acOpen() && items.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setAcSelected((idx) => (idx + 1) % items.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setAcSelected((idx) => (idx - 1 + items.length) % items.length);
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const chosen = items[Math.min(acSelected(), items.length - 1)];
+        if (chosen) acceptSuggestion(chosen);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setAcOpen(false);
+      }
+      return;
+    }
 
-    requestAnimationFrame(() => {
-      const cursor = before.length + prefix.length + snippet.length;
-      el.focus();
-      el.setSelectionRange(cursor, cursor);
-    });
+    const session = snippetSession();
+    if (!session) return;
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const prevIdx = Math.max(0, session.index - 1);
+        const stop = session.stops[prevIdx];
+        setSnippetSession({ ...session, index: prevIdx });
+        el.setSelectionRange(stop.start, stop.end);
+      } else if (session.index + 1 < session.stops.length) {
+        const nextIdx = session.index + 1;
+        const stop = session.stops[nextIdx];
+        setSnippetSession({ ...session, index: nextIdx });
+        el.setSelectionRange(stop.start, stop.end);
+      } else {
+        setSnippetSession(null);
+        el.setSelectionRange(session.lineEnd, session.lineEnd);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setSnippetSession(null);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter') {
+      setSnippetSession(null);
+    }
   };
 
   return (
     <section class="panel editor-panel">
-      <div class="quick-bar" role="toolbar" aria-label="Insert events">
-        <For each={QUICK_BUTTONS}>
-          {(btn) => (
-            <button
-              type="button"
-              class={`qb qb-${btn.group}`}
-              title={btn.tooltip}
-              onClick={() => insertSnippet(btn.snippet)}
-            >
-              {btn.label}
-            </button>
-          )}
-        </For>
-      </div>
-
       <div class="editor-body">
         <div class="editor-gutter" ref={gutterRef}>
           <For each={lines()}>
@@ -168,9 +405,58 @@ export function ProgramEditor(props: ProgramEditorProps) {
             value={props.program}
             spellcheck={false}
             wrap="off"
-            onInput={(e) => props.onProgramChange(e.currentTarget.value, false)}
+            onInput={(e) => handleInput(e.currentTarget)}
+            onKeyDown={handleKeyDown}
+            onBlur={() => {
+              setAcOpen(false);
+              setSnippetSession(null);
+            }}
+            onClick={() => {
+              setAcOpen(false);
+              setSnippetSession(null);
+            }}
             onScroll={handleScroll}
           />
+
+          <Show when={acOpen() && acSuggestions().length > 0}>
+            <div
+              class="editor-autocomplete"
+              role="listbox"
+              aria-label="Event suggestions"
+              style={{
+                top: `${acPosition().top}px`,
+                left: `${acPosition().left}px`,
+              }}
+            >
+              <For each={acSuggestions()}>
+                {(item, idx) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={idx() === acSelected()}
+                    class={`ac-item ${idx() === acSelected() ? 'is-selected' : ''} ${
+                      item.valid ? 'is-valid' : 'is-invalid'
+                    }`}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      acceptSuggestion(item);
+                    }}
+                    onMouseEnter={() => setAcSelected(idx())}
+                  >
+                    <span class="ac-snippet">
+                      <span class={`tok-${item.group}`}>{item.kind}</span>
+                      <span class="ac-args">{item.args}</span>
+                    </span>
+                    <Show when={!item.valid}>
+                      <span class="ac-badge" title="Not valid in current GC phase">
+                        phase
+                      </span>
+                    </Show>
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
         </div>
       </div>
 

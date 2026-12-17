@@ -269,40 +269,6 @@ body,
 }
 
 /* Editor */
-.quick-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px 8px;
-  background: var(--surface-alt);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.qb {
-  height: 24px;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.qb:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.qb-alloc { color: #116329; }
-.qb-free { color: #c2410c; }
-.qb-st { color: #0f766e; }
-.qb-mt { color: #be123c; }
-.qb-sweep { color: #854d0e; }
-.qb-rtgc { color: #6d28d9; }
-.qb-export { color: #1d4ed8; }
-
 .editor-body {
   display: flex;
   flex: 1;
@@ -442,6 +408,68 @@ body,
 }
 .tok-link:hover { color: #0550ae; }
 .tok-punct { color: #8c959f; }
+
+.editor-autocomplete {
+  position: absolute;
+  z-index: 10;
+  min-width: 240px;
+  max-width: calc(100% - 16px);
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(31, 35, 40, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 25px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ac-item.is-selected {
+  background: var(--accent-soft);
+}
+
+.ac-item.is-invalid {
+  opacity: 0.55;
+}
+
+.ac-snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-args {
+  color: var(--muted);
+}
+
+.ac-badge {
+  flex-shrink: 0;
+  font-family: var(--sans);
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  padding: 0 4px;
+  line-height: 15px;
+}
 
 .error-bar {
   padding: 6px 10px;
