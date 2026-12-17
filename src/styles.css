@@ -627,10 +627,6 @@ th.is-live.role-allocating {
   border-right: 2px solid var(--border);
 }
 
-th.slot-diff {
-  box-shadow: inset 0 -2px 0 var(--diff-border);
-}
-
 td.rss-cell.is-diff {
   background: var(--diff-bg);
   color: var(--diff-text);

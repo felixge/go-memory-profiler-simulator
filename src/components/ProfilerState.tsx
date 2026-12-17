@@ -79,23 +79,6 @@ function ModeStateBand(props: ModeStateBandProps) {
   const otherActiveRss = () => publishedRss(props.other);
   const activeRssDiff = () => activeRss() !== otherActiveRss();
 
-  const tapeSlotDiff = (idx: number) => {
-    const a = props.state.tape[idx];
-    const b = props.other.tape[idx];
-    if (!a || !b) return false;
-    if (a.published !== b.published) return true;
-    if (props.showRss && a.rss !== b.rss) return true;
-    return stacks().some((s) => !recordsEqual(a.records[s], b.records[s]));
-  };
-
-  const ringSlotDiff = (idx: number) => {
-    const a = props.state.ring[idx];
-    const b = props.other.ring[idx];
-    if (!a || !b) return false;
-    if (props.showRss && a.rss !== b.rss) return true;
-    return stacks().some((s) => !recordsEqual(a.records[s], b.records[s]));
-  };
-
   return (
     <div class="mode-band">
       <div class="state-grid">
@@ -132,9 +115,9 @@ function ModeStateBand(props: ModeStateBandProps) {
                 <tr>
                   <th class="row-head">Stack</th>
                   <For each={props.state.tape}>
-                    {(slot, idx) => (
+                    {(slot) => (
                       <th
-                        class={`slot-head ${slot.role ? `is-live role-${slot.role}` : 'is-past'} ${tapeSlotDiff(idx()) ? 'slot-diff' : ''}`}
+                        class={`slot-head ${slot.role ? `is-live role-${slot.role}` : 'is-past'}`}
                         title={roleTooltip(slot.role, slot.cycle)}
                       >
                         <div class="slot-head-inner">
@@ -223,9 +206,9 @@ function ModeStateBand(props: ModeStateBandProps) {
                     active
                   </th>
                   <For each={props.state.ring}>
-                    {(slot, idx) => (
+                    {(slot) => (
                       <th
-                        class={`slot-head is-live ${slot.role ? `role-${slot.role}` : ''} ${ringSlotDiff(idx()) ? 'slot-diff' : ''}`}
+                        class={`slot-head is-live ${slot.role ? `role-${slot.role}` : ''}`}
                         title={`future[${slot.index}] ← ${roleTooltip(slot.role, slot.cycle)}`}
                       >
                         <div class="slot-head-inner">
