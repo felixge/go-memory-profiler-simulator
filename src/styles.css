@@ -225,7 +225,7 @@ body,
 
 .upper-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 310px);
   gap: 10px;
   min-height: 290px;
   flex: 1;
@@ -622,22 +622,78 @@ th.is-live.role-allocating {
   color: var(--accent);
 }
 
-/* Exports table */
-.export-col-head,
-.export-cell {
+/* Exports sidebar cards */
+.export-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  overflow: auto;
+  flex: 1;
+}
+
+.export-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
   cursor: pointer;
 }
 
-.export-col-head:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+.export-card:hover {
+  border-color: var(--accent);
+}
+
+.export-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--mono);
+  font-size: 11px;
 }
 
 .export-id {
-  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 700;
+}
+
+.export-card-rss {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rss-label {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.export-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 8px;
+}
+
+.export-stack-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.export-stack-label {
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .rss-badge {

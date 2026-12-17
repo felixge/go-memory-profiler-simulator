@@ -14,7 +14,7 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
   return (
     <aside class="panel exports-panel">
       <div class="panel-header">
-        <span class="panel-title" title="Profiles exported up to the current PC. Click a column to jump to its PC.">
+        <span class="panel-title" title="Profiles exported up to the current PC. Click a card to jump to its PC.">
           Exported Profiles
         </span>
         <span class="legend" title="Each cell is split into Allocs | Frees | InUse (bytes)">
@@ -26,67 +26,40 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
         when={props.exports.length > 0}
         fallback={<div class="empty-state">No profiles exported yet</div>}
       >
-        <div class="table-scroll">
-          <table class="sim-table exports-table">
-            <thead>
-              <tr>
-                <th class="row-head">Stack</th>
-                <For each={props.exports}>
-                  {(exp) => (
-                    <th
-                      class="export-col-head"
-                      title={`${exp.note} (Line ${exp.line}, PC ${exp.pc} — click to jump)`}
-                      onClick={() => props.onSelectPc(exp.pc)}
-                    >
-                      <span class="export-id">{exp.name ?? `#${exp.exportIndex}`}</span>
-                    </th>
-                  )}
-                </For>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={stacks()}>
-                {(stack) => (
-                  <tr>
-                    <td class="row-head" title={`Stack trace ${stack}`}>
-                      S{stack}
-                    </td>
-                    <For each={props.exports}>
-                      {(exp) => (
-                        <td
-                          class="export-cell"
-                          title={`${exp.note} (Line ${exp.line}, PC ${exp.pc} — click to jump)`}
-                          onClick={() => props.onSelectPc(exp.pc)}
-                        >
-                          <TripleCell record={exp.records[stack]} highlightInUse />
-                        </td>
-                      )}
-                    </For>
-                  </tr>
-                )}
-              </For>
-              <tr class="rss-row">
-                <td class="row-head" title="Captured RSS metric">
-                  RSS
-                </td>
-                <For each={props.exports}>
-                  {(exp) => (
-                    <td
-                      class="rss-cell export-cell"
-                      title={`RSS source: ${exp.rssSource} — ${exp.note}`}
-                      onClick={() => props.onSelectPc(exp.pc)}
-                    >
-                      {exp.rss !== null ? (
-                        <span class={`rss-badge rss-${exp.rssSource}`}>{exp.rss}</span>
-                      ) : (
-                        <span class="muted">—</span>
-                      )}
-                    </td>
-                  )}
-                </For>
-              </tr>
-            </tbody>
-          </table>
+        <div class="export-cards">
+          <For each={props.exports}>
+            {(exp) => (
+              <div
+                class="export-card"
+                title={`${exp.note} (Line ${exp.line}, PC ${exp.pc} — click to jump)`}
+                onClick={() => props.onSelectPc(exp.pc)}
+              >
+                <div class="export-card-head">
+                  <span class="export-id">{exp.name ?? `#${exp.exportIndex}`}</span>
+                  <span class="export-card-rss" title={`RSS source: ${exp.rssSource} — ${exp.note}`}>
+                    <span class="rss-label">RSS</span>
+                    {exp.rss !== null ? (
+                      <span class={`rss-badge rss-${exp.rssSource}`}>{exp.rss}</span>
+                    ) : (
+                      <span class="muted">—</span>
+                    )}
+                  </span>
+                </div>
+                <div class="export-card-rows">
+                  <For each={stacks()}>
+                    {(stack) => (
+                      <div class="export-stack-row">
+                        <span class="export-stack-label" title={`Stack trace ${stack}`}>
+                          S{stack}
+                        </span>
+                        <TripleCell record={exp.records[stack]} highlightInUse />
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </div>
+            )}
+          </For>
         </div>
       </Show>
     </aside>
