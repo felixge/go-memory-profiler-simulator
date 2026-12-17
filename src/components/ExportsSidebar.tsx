@@ -5,6 +5,7 @@ import { TripleCell } from './TripleCell';
 interface ExportsSidebarProps {
   exports: ExportedProfile[];
   stacks: number[];
+  showRss: boolean;
   onSelectPc: (pc: number) => void;
 }
 
@@ -36,14 +37,16 @@ export function ExportsSidebar(props: ExportsSidebarProps) {
               >
                 <div class="export-card-head">
                   <span class="export-id">{exp.name ?? `#${exp.exportIndex}`}</span>
-                  <span class="export-card-rss" title={`RSS source: ${exp.rssSource} — ${exp.note}`}>
-                    <span class="rss-label">RSS</span>
-                    {exp.rss !== null ? (
-                      <span class={`rss-badge rss-${exp.rssSource}`}>{exp.rss}</span>
-                    ) : (
-                      <span class="muted">—</span>
-                    )}
-                  </span>
+                  <Show when={props.showRss}>
+                    <span class="export-card-rss" title={`RSS source: ${exp.rssSource} — ${exp.note}`}>
+                      <span class="rss-label">RSS</span>
+                      {exp.rss !== null ? (
+                        <span class={`rss-badge rss-${exp.rssSource}`}>{exp.rss}</span>
+                      ) : (
+                        <span class="muted">—</span>
+                      )}
+                    </span>
+                  </Show>
                 </div>
                 <div class="export-card-rows">
                   <For each={stacks()}>

@@ -100,6 +100,13 @@ export function App() {
   const maxPc = createMemo(() => Math.max(0, states().length - 1));
   const clampedPc = createMemo(() => Math.min(Math.max(0, pc()), maxPc()));
   const currentState = createMemo(() => states()[clampedPc()]);
+  const hasRss = createMemo(() =>
+    parsed().events.some(
+      (ev) =>
+        (ev.kind === 'MarkTermination' || ev.kind === 'RuntimeGC' || ev.kind === 'ExportProfile') &&
+        ev.rss !== null
+    )
+  );
 
   const activePresetId = createMemo(() => {
     const match = PRESET_PROGRAMS.find((p) => p.code === program());
@@ -250,11 +257,12 @@ export function App() {
           <ExportsSidebar
             exports={currentState().exports}
             stacks={currentState().stacks}
+            showRss={hasRss()}
             onSelectPc={stepTo}
           />
         </div>
 
-        <ProfilerState state={currentState()} />
+        <ProfilerState state={currentState()} showRss={hasRss()} />
       </main>
     </div>
   );

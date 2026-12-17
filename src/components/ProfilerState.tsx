@@ -4,6 +4,7 @@ import { TripleCell } from './TripleCell';
 
 interface ProfilerStateProps {
   state: StepState;
+  showRss: boolean;
 }
 
 function roleLabel(role: SlotRole): string {
@@ -89,18 +90,20 @@ export function ProfilerState(props: ProfilerStateProps) {
                   </tr>
                 )}
               </For>
-              <tr class="rss-row">
-                <td class="row-head" title="RSS captured at MarkTermination (or fallback)">
-                  RSS
-                </td>
-                <For each={props.state.tape}>
-                  {(slot) => (
-                    <td class={`rss-cell ${slot.role ? `is-live role-${slot.role}` : 'is-past'}`}>
-                      {slot.rss !== null ? slot.rss : <span class="muted">—</span>}
-                    </td>
-                  )}
-                </For>
-              </tr>
+              <Show when={props.showRss}>
+                <tr class="rss-row">
+                  <td class="row-head" title="RSS captured at MarkTermination (or fallback)">
+                    RSS
+                  </td>
+                  <For each={props.state.tape}>
+                    {(slot) => (
+                      <td class={`rss-cell ${slot.role ? `is-live role-${slot.role}` : 'is-past'}`}>
+                        {slot.rss !== null ? slot.rss : <span class="muted">—</span>}
+                      </td>
+                    )}
+                  </For>
+                </tr>
+              </Show>
             </tbody>
           </table>
         </div>
@@ -163,25 +166,27 @@ export function ProfilerState(props: ProfilerStateProps) {
                   </tr>
                 )}
               </For>
-              <tr class="rss-row">
-                <td class="row-head">RSS</td>
-                <td class="active-cell rss-cell" title="Published cycle RSS">
-                  {props.state.publishedCycle !== null &&
-                  props.state.metrics[props.state.publishedCycle] !== null &&
-                  props.state.metrics[props.state.publishedCycle] !== undefined ? (
-                    props.state.metrics[props.state.publishedCycle]
-                  ) : (
-                    <span class="muted">—</span>
-                  )}
-                </td>
-                <For each={props.state.ring}>
-                  {(slot) => (
-                    <td class={`rss-cell is-live ${slot.role ? `role-${slot.role}` : ''}`}>
-                      {slot.rss !== null ? slot.rss : <span class="muted">—</span>}
-                    </td>
-                  )}
-                </For>
-              </tr>
+              <Show when={props.showRss}>
+                <tr class="rss-row">
+                  <td class="row-head">RSS</td>
+                  <td class="active-cell rss-cell" title="Published cycle RSS">
+                    {props.state.publishedCycle !== null &&
+                    props.state.metrics[props.state.publishedCycle] !== null &&
+                    props.state.metrics[props.state.publishedCycle] !== undefined ? (
+                      props.state.metrics[props.state.publishedCycle]
+                    ) : (
+                      <span class="muted">—</span>
+                    )}
+                  </td>
+                  <For each={props.state.ring}>
+                    {(slot) => (
+                      <td class={`rss-cell is-live ${slot.role ? `role-${slot.role}` : ''}`}>
+                        {slot.rss !== null ? slot.rss : <span class="muted">—</span>}
+                      </td>
+                    )}
+                  </For>
+                </tr>
+              </Show>
             </tbody>
           </table>
         </div>
