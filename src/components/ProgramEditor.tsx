@@ -11,35 +11,62 @@ interface ProgramEditorProps {
   onSelectPc: (pc: number) => void;
 }
 
-const QUICK_BUTTONS: { label: string; snippet: string; tooltip: string; group: string }[] = [
-  { label: '+Alloc s1', snippet: 'Allocate(Bytes: 100, Stack: 1)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 1)', group: 'alloc' },
-  { label: '+Alloc s2', snippet: 'Allocate(Bytes: 100, Stack: 2)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 2)', group: 'alloc' },
-  { label: '+Alloc s3', snippet: 'Allocate(Bytes: 100, Stack: 3)', tooltip: 'Insert Allocate(Bytes: 100, Stack: 3)', group: 'alloc' },
-  { label: '+Free s1', snippet: 'Free(Bytes: 100, Stack: 1)', tooltip: 'Insert Free(Bytes: 100, Stack: 1)', group: 'free' },
-  { label: '+Free s2', snippet: 'Free(Bytes: 100, Stack: 2)', tooltip: 'Insert Free(Bytes: 100, Stack: 2)', group: 'free' },
-  { label: '+Free s3', snippet: 'Free(Bytes: 100, Stack: 3)', tooltip: 'Insert Free(Bytes: 100, Stack: 3)', group: 'free' },
-  { label: '+ST', snippet: 'SweepTermination()', tooltip: 'Insert SweepTermination()', group: 'st' },
-  { label: '+MT', snippet: 'MarkTermination(Rss: 100)', tooltip: 'Insert MarkTermination(Rss: 100)', group: 'mt' },
-  { label: '+SweepDone', snippet: 'SweepComplete()', tooltip: 'Insert SweepComplete()', group: 'sweep' },
-  { label: '+RuntimeGC', snippet: 'RuntimeGC(Rss: 100)', tooltip: 'Insert RuntimeGC(Rss: 100)', group: 'rtgc' },
-  { label: '+Export', snippet: 'ExportProfile(Name: "snapshot", Rss: 100)', tooltip: 'Insert ExportProfile(Name: "snapshot", Rss: 100)', group: 'export' },
-];
-
 interface AutocompleteItem {
   kind: SimEvent['kind'];
   args: string;
   snippet: string;
+  tabstops: [number, number][];
   group: string;
 }
 
+interface SnippetSession {
+  lineStart: number;
+  lineEnd: number;
+  stops: { start: number; end: number }[];
+  index: number;
+}
+
+function makeAutocompleteItem(
+  kind: SimEvent['kind'],
+  template: string,
+  group: string,
+): AutocompleteItem {
+  let snippet = '';
+  const tabstops: [number, number][] = [];
+  let i = 0;
+  while (i < template.length) {
+    if (template[i] === '$' && template[i + 1] === '{') {
+      const close = template.indexOf('}', i + 2);
+      if (close !== -1) {
+        const value = template.slice(i + 2, close);
+        const start = snippet.length;
+        snippet += value;
+        tabstops.push([start, snippet.length]);
+        i = close + 1;
+        continue;
+      }
+    }
+    snippet += template[i];
+    i++;
+  }
+  const parenIdx = snippet.indexOf('(');
+  return {
+    kind,
+    args: parenIdx === -1 ? '' : snippet.slice(parenIdx),
+    snippet,
+    tabstops,
+    group,
+  };
+}
+
 const AUTOCOMPLETE_ITEMS: AutocompleteItem[] = [
-  { kind: 'Allocate', args: '(Bytes: 100, Stack: 1)', snippet: 'Allocate(Bytes: 100, Stack: 1)', group: 'alloc' },
-  { kind: 'Free', args: '(Bytes: 100, Stack: 1)', snippet: 'Free(Bytes: 100, Stack: 1)', group: 'free' },
-  { kind: 'SweepTermination', args: '()', snippet: 'SweepTermination()', group: 'st' },
-  { kind: 'MarkTermination', args: '(Rss: 100)', snippet: 'MarkTermination(Rss: 100)', group: 'mt' },
-  { kind: 'SweepComplete', args: '()', snippet: 'SweepComplete()', group: 'sweep' },
-  { kind: 'RuntimeGC', args: '(Rss: 100)', snippet: 'RuntimeGC(Rss: 100)', group: 'rtgc' },
-  { kind: 'ExportProfile', args: '(Name: "snapshot", Rss: 100)', snippet: 'ExportProfile(Name: "snapshot", Rss: 100)', group: 'export' },
+  makeAutocompleteItem('Allocate', 'Allocate(Bytes: ${100}, Stack: ${1})', 'alloc'),
+  makeAutocompleteItem('Free', 'Free(Bytes: ${100}, Stack: ${1})', 'free'),
+  makeAutocompleteItem('SweepTermination', 'SweepTermination()', 'st'),
+  makeAutocompleteItem('MarkTermination', 'MarkTermination(Rss: ${100})', 'mt'),
+  makeAutocompleteItem('SweepComplete', 'SweepComplete()', 'sweep'),
+  makeAutocompleteItem('RuntimeGC', 'RuntimeGC(Rss: ${100})', 'rtgc'),
+  makeAutocompleteItem('ExportProfile', 'ExportProfile(Name: "${snapshot}", Rss: ${100})', 'export'),
 ];
 
 const LINE_HEIGHT = 20;
@@ -84,6 +111,7 @@ export function ProgramEditor(props: ProgramEditorProps) {
   const [acCursor, setAcCursor] = createSignal(0);
   const [acSelected, setAcSelected] = createSignal(0);
   const [acScroll, setAcScroll] = createSignal({ top: 0, left: 0 });
+  const [snippetSession, setSnippetSession] = createSignal<SnippetSession | null>(null);
 
   const lines = createMemo(() => props.program.split('\n'));
 
@@ -163,15 +191,63 @@ export function ProgramEditor(props: ProgramEditorProps) {
     setAcOpen(false);
     props.onProgramChange(next, true);
 
-    requestAnimationFrame(() => {
-      const nextCursor = ctx.tokenStart + item.snippet.length;
-      el.focus();
-      el.setSelectionRange(nextCursor, nextCursor);
-    });
+    if (item.tabstops.length > 0) {
+      const lineStart = next.lastIndexOf('\n', ctx.tokenStart - 1) + 1;
+      const lineEnd = ctx.tokenStart + item.snippet.length;
+      const stops = item.tabstops.map(([s, e]) => ({
+        start: ctx.tokenStart + s,
+        end: ctx.tokenStart + e,
+      }));
+      setSnippetSession({ lineStart, lineEnd, stops, index: 0 });
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(stops[0].start, stops[0].end);
+      });
+    } else {
+      setSnippetSession(null);
+      requestAnimationFrame(() => {
+        const nextCursor = ctx.tokenStart + item.snippet.length;
+        el.focus();
+        el.setSelectionRange(nextCursor, nextCursor);
+      });
+    }
   };
 
   const handleInput = (el: HTMLTextAreaElement) => {
+    const prevValue = props.program;
     const value = el.value;
+    const session = snippetSession();
+
+    if (session) {
+      const delta = value.length - prevValue.length;
+      const cur = session.stops[session.index];
+      const selStart = el.selectionStart ?? value.length;
+      const selEnd = el.selectionEnd ?? value.length;
+      const newCurEnd = cur.end + delta;
+      const newLineEnd = session.lineEnd + delta;
+      const lineSlice = value.slice(session.lineStart, Math.max(session.lineStart, newLineEnd));
+
+      if (
+        !lineSlice.includes('\n') &&
+        newCurEnd >= cur.start &&
+        selStart >= cur.start &&
+        selEnd <= newCurEnd
+      ) {
+        const nextStops = session.stops.map((stop, idx) => {
+          if (idx < session.index) return stop;
+          if (idx === session.index) return { start: stop.start, end: newCurEnd };
+          return { start: stop.start + delta, end: stop.end + delta };
+        });
+        setSnippetSession({
+          ...session,
+          lineEnd: newLineEnd,
+          stops: nextStops,
+        });
+      } else {
+        setSnippetSession(null);
+      }
+    }
+
     props.onProgramChange(value, false);
 
     if (el.selectionStart !== el.selectionEnd) {
@@ -209,65 +285,53 @@ export function ProgramEditor(props: ProgramEditorProps) {
     }
 
     const items = acSuggestions();
-    if (!acOpen() || items.length === 0) return;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setAcSelected((idx) => (idx + 1) % items.length);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setAcSelected((idx) => (idx - 1 + items.length) % items.length);
-    } else if (e.key === 'Enter' || e.key === 'Tab') {
-      e.preventDefault();
-      const chosen = items[Math.min(acSelected(), items.length - 1)];
-      if (chosen) acceptSuggestion(chosen);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setAcOpen(false);
-    }
-  };
-
-  const insertSnippet = (snippet: string) => {
-    const el = textareaRef;
-    if (!el) {
-      const sep = props.program.trimEnd().length ? '\n' : '';
-      props.onProgramChange(`${props.program.trimEnd()}${sep}${snippet}`, true);
+    if (acOpen() && items.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setAcSelected((idx) => (idx + 1) % items.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setAcSelected((idx) => (idx - 1 + items.length) % items.length);
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const chosen = items[Math.min(acSelected(), items.length - 1)];
+        if (chosen) acceptSuggestion(chosen);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setAcOpen(false);
+      }
       return;
     }
 
-    const start = el.selectionStart ?? props.program.length;
-    const end = el.selectionEnd ?? props.program.length;
-    const before = props.program.slice(0, start);
-    const after = props.program.slice(end);
-    const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
-    const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : '';
-    const next = `${before}${prefix}${snippet}${suffix}${after}`;
-    props.onProgramChange(next, true);
+    const session = snippetSession();
+    if (!session) return;
 
-    requestAnimationFrame(() => {
-      const cursor = before.length + prefix.length + snippet.length;
-      el.focus();
-      el.setSelectionRange(cursor, cursor);
-    });
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const prevIdx = Math.max(0, session.index - 1);
+        const stop = session.stops[prevIdx];
+        setSnippetSession({ ...session, index: prevIdx });
+        el.setSelectionRange(stop.start, stop.end);
+      } else if (session.index + 1 < session.stops.length) {
+        const nextIdx = session.index + 1;
+        const stop = session.stops[nextIdx];
+        setSnippetSession({ ...session, index: nextIdx });
+        el.setSelectionRange(stop.start, stop.end);
+      } else {
+        setSnippetSession(null);
+        el.setSelectionRange(session.lineEnd, session.lineEnd);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setSnippetSession(null);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter') {
+      setSnippetSession(null);
+    }
   };
 
   return (
     <section class="panel editor-panel">
-      <div class="quick-bar" role="toolbar" aria-label="Insert events">
-        <For each={QUICK_BUTTONS}>
-          {(btn) => (
-            <button
-              type="button"
-              class={`qb qb-${btn.group}`}
-              title={btn.tooltip}
-              onClick={() => insertSnippet(btn.snippet)}
-            >
-              {btn.label}
-            </button>
-          )}
-        </For>
-      </div>
-
       <div class="editor-body">
         <div class="editor-gutter" ref={gutterRef}>
           <For each={lines()}>
@@ -343,8 +407,14 @@ export function ProgramEditor(props: ProgramEditorProps) {
             wrap="off"
             onInput={(e) => handleInput(e.currentTarget)}
             onKeyDown={handleKeyDown}
-            onBlur={() => setAcOpen(false)}
-            onClick={() => setAcOpen(false)}
+            onBlur={() => {
+              setAcOpen(false);
+              setSnippetSession(null);
+            }}
+            onClick={() => {
+              setAcOpen(false);
+              setSnippetSession(null);
+            }}
             onScroll={handleScroll}
           />
 
