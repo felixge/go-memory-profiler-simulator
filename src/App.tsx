@@ -30,6 +30,13 @@ export function App() {
 
   let editDebounce: number | undefined;
   let editorActions: ProgramEditorActions | undefined;
+  let pendingKey: string | null = null;
+  let pendingKeyTimer: number | undefined;
+
+  const clearPendingKey = () => {
+    pendingKey = null;
+    clearTimeout(pendingKeyTimer);
+  };
 
   const pushUrl = (nextPc: number, nextProgram: string) => {
     const hash = encodeUrlState({ pc: nextPc, program: nextProgram });
@@ -63,6 +70,19 @@ export function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
       const noMod = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (e.key === 'd' && noMod) {
+        e.preventDefault();
+        if (pendingKey === 'd') {
+          clearPendingKey();
+          editorActions?.deleteActiveLine();
+        } else {
+          pendingKey = 'd';
+          clearTimeout(pendingKeyTimer);
+          pendingKeyTimer = window.setTimeout(clearPendingKey, 600);
+        }
+        return;
+      }
+      clearPendingKey();
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || (e.key === 'j' && noMod)) {
         e.preventDefault();
         stepTo(pc() + 1);
@@ -100,6 +120,7 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     onCleanup(() => {
       clearTimeout(editDebounce);
+      clearPendingKey();
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('keydown', onKeyDown);
     });

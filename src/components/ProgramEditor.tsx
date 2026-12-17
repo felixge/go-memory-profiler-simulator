@@ -8,6 +8,7 @@ export interface ProgramEditorActions {
   enterInsert: (mode?: InsertMode) => void;
   blur: () => void;
   runToCursorLine: () => void;
+  deleteActiveLine: () => void;
 }
 
 interface ProgramEditorProps {
@@ -194,12 +195,22 @@ export function ProgramEditor(props: ProgramEditorProps) {
     el.setSelectionRange(pos, pos);
   };
 
+  const deleteActiveLine = () => {
+    const lineNum = activeLine();
+    if (lineNum === null) return;
+    const allLines = props.program.split('\n');
+    if (lineNum < 1 || lineNum > allLines.length) return;
+    allLines.splice(lineNum - 1, 1);
+    props.onProgramChange(allLines.join('\n'), true);
+  };
+
   const setTextareaRef = (el: HTMLTextAreaElement) => {
     textareaRef = el;
     props.onRegisterActions?.({
       enterInsert,
       blur: () => el.blur(),
       runToCursorLine,
+      deleteActiveLine,
     });
   };
 
