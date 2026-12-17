@@ -338,7 +338,6 @@ export function App() {
           >
             Run to end <kbd>⇧+⌘+Enter</kbd>
           </button>
-          <span class="shortcut-hint"><kbd>Ctrl+Space</kbd> Autocomplete</span>
           <span class="shortcut-hint"><kbd>Tab</kbd> Next placeholder</span>
         </Show>
       </div>
