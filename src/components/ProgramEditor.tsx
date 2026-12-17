@@ -17,10 +17,10 @@ const QUICK_BUTTONS: { label: string; snippet: string; tooltip: string; group: s
   { label: '+Free s1', snippet: 'Free(Bytes: 100, Stack: 1)', tooltip: 'Insert Free(Bytes: 100, Stack: 1)', group: 'free' },
   { label: '+Free s2', snippet: 'Free(Bytes: 100, Stack: 2)', tooltip: 'Insert Free(Bytes: 100, Stack: 2)', group: 'free' },
   { label: '+Free s3', snippet: 'Free(Bytes: 100, Stack: 3)', tooltip: 'Insert Free(Bytes: 100, Stack: 3)', group: 'free' },
-  { label: '+ST', snippet: 'SweepTermination()', tooltip: 'Insert SweepTermination()', group: 'gc' },
-  { label: '+MT', snippet: 'MarkTermination(Rss: 100)', tooltip: 'Insert MarkTermination(Rss: 100)', group: 'gc' },
-  { label: '+SweepDone', snippet: 'SweepComplete()', tooltip: 'Insert SweepComplete()', group: 'gc' },
-  { label: '+RuntimeGC', snippet: 'RuntimeGC(Rss: 100)', tooltip: 'Insert RuntimeGC(Rss: 100)', group: 'gc' },
+  { label: '+ST', snippet: 'SweepTermination()', tooltip: 'Insert SweepTermination()', group: 'st' },
+  { label: '+MT', snippet: 'MarkTermination(Rss: 100)', tooltip: 'Insert MarkTermination(Rss: 100)', group: 'mt' },
+  { label: '+SweepDone', snippet: 'SweepComplete()', tooltip: 'Insert SweepComplete()', group: 'sweep' },
+  { label: '+RuntimeGC', snippet: 'RuntimeGC(Rss: 100)', tooltip: 'Insert RuntimeGC(Rss: 100)', group: 'rtgc' },
   { label: '+Export', snippet: 'ExportProfile(Name: "snapshot", Rss: 100)', tooltip: 'Insert ExportProfile(Name: "snapshot", Rss: 100)', group: 'export' },
 ];
 
@@ -179,10 +179,10 @@ interface Token {
 const EVENT_CLASS: Record<string, string> = {
   Allocate: 'tok-alloc',
   Free: 'tok-free',
-  SweepTermination: 'tok-gc',
-  MarkTermination: 'tok-gc',
-  SweepComplete: 'tok-gc',
-  RuntimeGC: 'tok-gc',
+  SweepTermination: 'tok-st',
+  MarkTermination: 'tok-mt',
+  SweepComplete: 'tok-sweep',
+  RuntimeGC: 'tok-rtgc',
   ExportProfile: 'tok-export',
 };
 
