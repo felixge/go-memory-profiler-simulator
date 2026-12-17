@@ -12,13 +12,15 @@ import type {
 
 export function simulateProgram(events: SimEvent[], mode: ProfilerMode): StepState[] {
   let finalCycle = 0;
+  const allStacks = new Set<number>();
   for (const ev of events) {
     if (ev.kind === 'MarkTermination') finalCycle += 1;
     else if (ev.kind === 'RuntimeGC') finalCycle += 2;
+    else if (ev.kind === 'Allocate' || ev.kind === 'Free') allStacks.add(ev.stack);
   }
   const fixedMaxCycle = Math.max(2, finalCycle + 2);
 
-  const sim = new Simulator(mode, fixedMaxCycle);
+  const sim = new Simulator(mode, fixedMaxCycle, allStacks);
   const states: StepState[] = [sim.snapshot(0, null)];
 
   for (let i = 0; i < events.length; i++) {
@@ -41,10 +43,13 @@ class Simulator {
   private stacks: Set<number> = new Set();
   private exports: ExportedProfile[] = [];
 
-  constructor(mode: ProfilerMode, fixedMaxCycle: number) {
+  constructor(mode: ProfilerMode, fixedMaxCycle: number, initialStacks: Set<number>) {
     this.mode = mode;
     this.fixedMaxCycle = fixedMaxCycle;
     this.publishedCycle = mode === 'current' ? 0 : null;
+    for (const s of initialStacks) {
+      this.stacks.add(s);
+    }
     for (let c = 0; c <= fixedMaxCycle; c++) {
       this.ensureSlot(c);
     }
