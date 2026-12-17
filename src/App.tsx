@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-j
 import { ExportsSidebar } from './components/ExportsSidebar';
 import { ProfilerState } from './components/ProfilerState';
 import { ProgramEditor } from './components/ProgramEditor';
+import { ShareModal } from './components/ShareModal';
 import { simulateProgram } from './sim/engine';
 import { parseProgram } from './sim/parser';
 import { PRESET_PROGRAMS } from './sim/presets';
@@ -24,6 +25,8 @@ export function App() {
   const [program, setProgram] = createSignal<string>(init.program);
   const [pc, setPc] = createSignal<number>(init.pc);
   const [editorFocused, setEditorFocused] = createSignal<boolean>(false);
+  const [shareOpen, setShareOpen] = createSignal(false);
+  const [shareUrl, setShareUrl] = createSignal('');
 
   let editDebounce: number | undefined;
   let focusEditor: (() => void) | undefined;
@@ -51,6 +54,7 @@ export function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (shareOpen()) return;
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'Enter') {
         e.preventDefault();
         stepTo(maxPc());
@@ -165,6 +169,13 @@ export function App() {
     }
   };
 
+  const openShareModal = () => {
+    clearTimeout(editDebounce);
+    pushUrl(clampedPc(), program());
+    setShareUrl(window.location.href);
+    setShareOpen(true);
+  };
+
   return (
     <div class="app">
       <header class="topbar">
@@ -222,6 +233,10 @@ export function App() {
               {currentState().phase}
             </span>
           </div>
+
+          <button type="button" class="share-btn" title="Share program and link" onClick={openShareModal}>
+            Share
+          </button>
         </div>
       </header>
 
@@ -276,6 +291,13 @@ export function App() {
           showRss={hasRss()}
         />
       </main>
+      <Show when={shareOpen()}>
+        <ShareModal
+          program={program()}
+          url={shareUrl()}
+          onClose={() => setShareOpen(false)}
+        />
+      </Show>
     </div>
   );
 }
