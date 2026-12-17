@@ -4,6 +4,13 @@ import { ProfilerState } from './components/ProfilerState';
 import { ProgramEditor, type ProgramEditorActions } from './components/ProgramEditor';
 import { ShareModal } from './components/ShareModal';
 import { simulateProgram } from './sim/engine';
+import {
+  createEditHistory,
+  pushHistorySnapshot,
+  redoHistory,
+  undoHistory,
+  type EditHistory,
+} from './sim/history';
 import { parseProgram } from './sim/parser';
 import { PRESET_PROGRAMS } from './sim/presets';
 import type { StepState } from './sim/types';
@@ -27,11 +34,16 @@ export function App() {
   const [editorFocused, setEditorFocused] = createSignal<boolean>(false);
   const [shareOpen, setShareOpen] = createSignal(false);
   const [shareUrl, setShareUrl] = createSignal('');
+  const [history, setHistory] = createSignal<EditHistory>(createEditHistory());
 
   let editDebounce: number | undefined;
+  let typingBurstActive = false;
   let editorActions: ProgramEditorActions | undefined;
   let pendingKey: string | null = null;
   let pendingKeyTimer: number | undefined;
+
+  const canUndo = createMemo(() => history().undoStack.length > 0);
+  const canRedo = createMemo(() => history().redoStack.length > 0);
 
   const clearPendingKey = () => {
     pendingKey = null;
@@ -56,6 +68,7 @@ export function App() {
       const decoded = decodeUrlState(window.location.hash);
       if (!decoded) return;
       clearTimeout(editDebounce);
+      typingBurstActive = false;
       setProgram(decoded.program);
       setLine(decoded.line);
     };
@@ -110,6 +123,12 @@ export function App() {
       } else if (e.key === 'O' && noMod) {
         e.preventDefault();
         editorActions?.enterInsert('above');
+      } else if (e.key === 'u' && noMod) {
+        e.preventDefault();
+        handleUndo();
+      } else if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        handleRedo();
       } else if ((e.key === 's' || e.key === 'S') && noMod) {
         e.preventDefault();
         openShareModal();
@@ -181,9 +200,39 @@ export function App() {
     pushUrl(clamped, program());
   };
 
+  const recordUndoSnapshot = () => {
+    setHistory((h) => pushHistorySnapshot(h, { program: program(), line: clampedLine() }));
+  };
+
+  const handleUndo = () => {
+    clearTimeout(editDebounce);
+    typingBurstActive = false;
+    const res = undoHistory(history(), { program: program(), line: clampedLine() });
+    if (!res) return;
+    setHistory(res.history);
+    setProgram(res.snapshot.program);
+    setLine(res.snapshot.line);
+    pushUrl(res.snapshot.line, res.snapshot.program);
+  };
+
+  const handleRedo = () => {
+    clearTimeout(editDebounce);
+    typingBurstActive = false;
+    const res = redoHistory(history(), { program: program(), line: clampedLine() });
+    if (!res) return;
+    setHistory(res.history);
+    setProgram(res.snapshot.program);
+    setLine(res.snapshot.line);
+    pushUrl(res.snapshot.line, res.snapshot.program);
+  };
+
   const handlePresetChange = (id: string) => {
     if (id === '__new__') {
       clearTimeout(editDebounce);
+      typingBurstActive = false;
+      if (program() !== '') {
+        recordUndoSnapshot();
+      }
       setProgram('');
       setLine(1);
       pushUrl(1, '');
@@ -192,6 +241,10 @@ export function App() {
     const preset = PRESET_PROGRAMS.find((p) => p.id === id);
     if (!preset) return;
     clearTimeout(editDebounce);
+    typingBurstActive = false;
+    if (program() !== preset.code) {
+      recordUndoSnapshot();
+    }
     const endLine = preset.code.split('\n').length;
     setProgram(preset.code);
     setLine(endLine);
@@ -199,14 +252,32 @@ export function App() {
   };
 
   const handleProgramChange = (next: string, immediateHistory = false) => {
+    const prev = program();
+    if (next !== prev) {
+      if (immediateHistory) {
+        typingBurstActive = false;
+        recordUndoSnapshot();
+      } else if (!typingBurstActive) {
+        recordUndoSnapshot();
+        typingBurstActive = true;
+      }
+    }
     setProgram(next);
     clearTimeout(editDebounce);
     if (immediateHistory) {
       pushUrl(clampedLine(), next);
     } else {
       editDebounce = window.setTimeout(() => {
+        typingBurstActive = false;
         pushUrl(clampedLine(), next);
       }, 400);
+    }
+  };
+
+  const handleEditorFocusChange = (focused: boolean) => {
+    setEditorFocused(focused);
+    if (!focused) {
+      typingBurstActive = false;
     }
   };
 
@@ -334,6 +405,24 @@ export function App() {
               <button
                 type="button"
                 class="shortcut-action"
+                title="Undo last edit (u)"
+                disabled={!canUndo()}
+                onClick={handleUndo}
+              >
+                Undo <kbd>u</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
+                title="Redo last undone edit (Ctrl+r)"
+                disabled={!canRedo()}
+                onClick={handleRedo}
+              >
+                Redo <kbd>^r</kbd>
+              </button>
+              <button
+                type="button"
+                class="shortcut-action"
                 title="Share program and link (s)"
                 onClick={openShareModal}
               >
@@ -381,7 +470,7 @@ export function App() {
             line={clampedLine()}
             error={error()}
             focused={editorFocused()}
-            onFocusChange={setEditorFocused}
+            onFocusChange={handleEditorFocusChange}
             onRegisterActions={(actions) => {
               editorActions = actions;
             }}
