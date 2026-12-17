@@ -11,7 +11,14 @@ import type {
 } from './types';
 
 export function simulateProgram(events: SimEvent[], mode: ProfilerMode): StepState[] {
-  const sim = new Simulator(mode);
+  let finalCycle = 0;
+  for (const ev of events) {
+    if (ev.kind === 'MarkTermination') finalCycle += 1;
+    else if (ev.kind === 'RuntimeGC') finalCycle += 2;
+  }
+  const fixedMaxCycle = Math.max(2, finalCycle + 2);
+
+  const sim = new Simulator(mode, fixedMaxCycle);
   const states: StepState[] = [sim.snapshot(0, null)];
 
   for (let i = 0; i < events.length; i++) {
@@ -24,6 +31,7 @@ export function simulateProgram(events: SimEvent[], mode: ProfilerMode): StepSta
 
 class Simulator {
   private readonly mode: ProfilerMode;
+  private readonly fixedMaxCycle: number;
   private phase: GCPhase = 'initial';
   private mProfCycle = 0;
   private publishedCycle: number | null;
@@ -33,12 +41,13 @@ class Simulator {
   private stacks: Set<number> = new Set();
   private exports: ExportedProfile[] = [];
 
-  constructor(mode: ProfilerMode) {
+  constructor(mode: ProfilerMode, fixedMaxCycle: number) {
     this.mode = mode;
+    this.fixedMaxCycle = fixedMaxCycle;
     this.publishedCycle = mode === 'current' ? 0 : null;
-    this.ensureSlot(0);
-    this.ensureSlot(1);
-    this.ensureSlot(2);
+    for (let c = 0; c <= fixedMaxCycle; c++) {
+      this.ensureSlot(c);
+    }
   }
 
   apply(ev: SimEvent, pc: number): void {
@@ -242,7 +251,7 @@ class Simulator {
   }
 
   snapshot(pc: number, lastEvent: SimEvent | null): StepState {
-    const maxCycle = Math.max(2, this.mProfCycle + 2);
+    const maxCycle = Math.max(this.fixedMaxCycle, this.mProfCycle + 2);
     const tapeSlots: TapeSlot[] = [];
     const metrics: Record<number, number | null> = {};
 
