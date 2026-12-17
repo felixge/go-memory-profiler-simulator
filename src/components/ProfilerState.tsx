@@ -116,7 +116,7 @@ function ModeStateBand(props: ModeStateBandProps) {
               </span>
               <span
                 class={`pill pub-pill ${pubDiff() ? 'is-diff' : ''}`}
-                title="Last published cycle (or Unpub before steady state in CL 870304)"
+                title="mProfCycle.published: newest published heap profile cycle (mProfCycleUnpublished before steady state in CL 870304)"
               >
                 Pub={props.state.publishedCycle === null ? 'Unpub' : props.state.publishedCycle}
               </span>
