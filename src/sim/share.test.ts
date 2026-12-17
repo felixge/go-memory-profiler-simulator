@@ -4,7 +4,7 @@ import { formatShareMarkdown, isLocalhostUrl } from './share';
 describe('share helpers', () => {
   it('formats program and URL into a markdown snippet', () => {
     const md = formatShareMarkdown('Alloc(s1, 100)\nGC()\n', 'https://example.com/#pc=2&p=abc');
-    expect(md).toBe('```\nAlloc(s1, 100)\nGC()\n```\n[Try in Simulation](https://example.com/#pc=2&p=abc)');
+    expect(md).toBe('```\nAlloc(s1, 100)\nGC()\n```\n[Try in simulator](https://example.com/#pc=2&p=abc)');
   });
 
   it('detects localhost hostnames', () => {
