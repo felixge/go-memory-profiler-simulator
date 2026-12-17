@@ -4,4 +4,4 @@ Interactive simulator to help review Nick Ripley's Go [CL 870304](https://go-rev
 
 **Live demo:** https://felixge.github.io/go-memory-profiler-simulator/
 
-![Go Memory Profiler Simulator stepping through Issue #82938](demo.gif)
+<img src="demo.webp" width="896" alt="Go Memory Profiler Simulator stepping through Issue #82938">
