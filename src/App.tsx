@@ -76,10 +76,20 @@ export function App() {
         e.preventDefault();
         stepTo(maxPc());
       } else if (
-        ((e.key === 'i' && noMod) || (e.key === 'Enter' && tag !== 'BUTTON' && noMod))
+        ((e.key === 'i' || e.key === 'I') && noMod) ||
+        (e.key === 'Enter' && tag !== 'BUTTON' && noMod)
       ) {
         e.preventDefault();
-        editorActions?.focus();
+        editorActions?.enterInsert('start');
+      } else if ((e.key === 'a' || e.key === 'A') && noMod) {
+        e.preventDefault();
+        editorActions?.enterInsert('end');
+      } else if (e.key === 'o' && noMod) {
+        e.preventDefault();
+        editorActions?.enterInsert('below');
+      } else if (e.key === 'O' && noMod) {
+        e.preventDefault();
+        editorActions?.enterInsert('above');
       } else if ((e.key === 's' || e.key === 'S') && noMod) {
         e.preventDefault();
         openShareModal();
@@ -250,7 +260,7 @@ export function App() {
                 type="button"
                 class="shortcut-action"
                 title="Enter Insert mode (i or Enter)"
-                onClick={() => editorActions?.focus()}
+                onClick={() => editorActions?.enterInsert('start')}
               >
                 Insert <kbd>i</kbd>
               </button>

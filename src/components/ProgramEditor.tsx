@@ -2,8 +2,10 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 import type { ProgramError, SimEvent } from '../sim/types';
 import { getPhaseBeforeLine, isEventValidInPhase } from '../sim/validator';
 
+export type InsertMode = 'start' | 'end' | 'below' | 'above';
+
 export interface ProgramEditorActions {
-  focus: () => void;
+  enterInsert: (mode?: InsertMode) => void;
   blur: () => void;
   runToCursorLine: () => void;
 }
@@ -132,6 +134,24 @@ export function findPcForLine(events: SimEvent[], lineNum: number): number {
   return targetPc;
 }
 
+function getLineRange(program: string, lineNum: number): { start: number; end: number } {
+  const target = Math.max(1, lineNum);
+  let curLine = 1;
+  let start = 0;
+  while (curLine < target && start < program.length) {
+    const nl = program.indexOf('\n', start);
+    if (nl === -1) {
+      start = program.length;
+      break;
+    }
+    start = nl + 1;
+    curLine++;
+  }
+  const nl = program.indexOf('\n', start);
+  const end = nl === -1 ? program.length : nl;
+  return { start, end };
+}
+
 export function ProgramEditor(props: ProgramEditorProps) {
   let textareaRef: HTMLTextAreaElement | undefined;
   let gutterRef: HTMLDivElement | undefined;
@@ -143,10 +163,41 @@ export function ProgramEditor(props: ProgramEditorProps) {
     props.onSelectPc(findPcForLine(props.events, lineNum));
   };
 
+  const enterInsert = (mode: InsertMode = 'start') => {
+    const el = textareaRef;
+    if (!el) return;
+    const lineNum = activeLine() ?? 1;
+    const { start, end } = getLineRange(props.program, lineNum);
+
+    if (mode === 'below') {
+      const next = `${props.program.slice(0, end)}\n${props.program.slice(end)}`;
+      props.onProgramChange(next, true);
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(end + 1, end + 1);
+      });
+      return;
+    }
+
+    if (mode === 'above') {
+      const next = `${props.program.slice(0, start)}\n${props.program.slice(start)}`;
+      props.onProgramChange(next, true);
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(start, start);
+      });
+      return;
+    }
+
+    const pos = mode === 'end' ? end : start;
+    el.focus();
+    el.setSelectionRange(pos, pos);
+  };
+
   const setTextareaRef = (el: HTMLTextAreaElement) => {
     textareaRef = el;
     props.onRegisterActions?.({
-      focus: () => el.focus(),
+      enterInsert,
       blur: () => el.blur(),
       runToCursorLine,
     });
