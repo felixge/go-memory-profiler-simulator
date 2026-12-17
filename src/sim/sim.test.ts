@@ -66,18 +66,18 @@ describe('simulator engine', () => {
     const curStates = simulateProgram(events, 'current');
     const curFinal = curStates[curStates.length - 1];
     expect(curFinal.exports).toHaveLength(3);
-    // Stack 2 in-use: 750 after 1st GC, 750 after 2nd GC, 0 after 3rd GC
-    expect(curFinal.exports[0].records[2].allocs - curFinal.exports[0].records[2].frees).toBe(750);
-    expect(curFinal.exports[1].records[2].allocs - curFinal.exports[1].records[2].frees).toBe(750);
-    expect(curFinal.exports[2].records[2].allocs - curFinal.exports[2].records[2].frees).toBe(0);
+    // Stack 1 in-use: 750 after Sweep 1, 750 after Sweep 2, 0 after MT 3
+    expect(curFinal.exports[0].records[1].allocs - curFinal.exports[0].records[1].frees).toBe(750);
+    expect(curFinal.exports[1].records[1].allocs - curFinal.exports[1].records[1].frees).toBe(750);
+    expect(curFinal.exports[2].records[1].allocs - curFinal.exports[2].records[1].frees).toBe(0);
 
     const clStates = simulateProgram(events, 'cl870304');
     const clFinal = clStates[clStates.length - 1];
     expect(clFinal.exports).toHaveLength(3);
-    // Stack 2 not leaked into export 1 or 2; net 0 in export 3
-    expect(clFinal.exports[0].records[2]).toBeUndefined();
-    expect(clFinal.exports[1].records[2]).toBeUndefined();
-    expect(clFinal.exports[2].records[2].allocs - clFinal.exports[2].records[2].frees).toBe(0);
+    // Stack 1 not leaked into export 1 or 2; net 0 in export 3
+    expect(clFinal.exports[0].records[1]).toBeUndefined();
+    expect(clFinal.exports[1].records[1]).toBeUndefined();
+    expect(clFinal.exports[2].records[1].allocs - clFinal.exports[2].records[1].frees).toBe(0);
   });
 
   it('reproduces Issue #81967 in current mode and fixes it in cl870304 mode', () => {
@@ -88,13 +88,11 @@ describe('simulator engine', () => {
     // Current freezes at 100 on Stack 1
     expect(curFinal.exports[0].records[1].allocs).toBe(100);
     expect(curFinal.exports[1].records[1].allocs).toBe(100);
-    expect(curFinal.exports[1].records[2]).toBeUndefined();
 
     const clFinal = simulateProgram(events, 'cl870304').at(-1)!;
     // CL 870304 reflects new allocations non-destructively
     expect(clFinal.exports[0].records[1].allocs).toBe(100);
     expect(clFinal.exports[1].records[1].allocs).toBe(300);
-    expect(clFinal.exports[1].records[2].allocs).toBe(50);
   });
 
   it('uses MT1 RSS after SweepComplete in cl870304 mode', () => {

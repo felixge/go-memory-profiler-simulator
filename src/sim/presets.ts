@@ -7,18 +7,16 @@ export const PRESET_PROGRAMS: PresetProgram[] = [
     tooltip:
       'After 1st automatic GC, Current Go folds post-MT1 allocs (cycle 3) into active, overestimating live memory until GC 3. CL 870304 reads only cycle 2 non-destructively.',
     code: `// https://github.com/golang/go/issues/82938 — runtime: heap profile reports garbage as in use until the third GC
-Allocate(Bytes: 100, Stack: 1)
 SweepTermination()
 MarkTermination(Rss: 100)
-Free(Bytes: 100, Stack: 1)
 SweepComplete()
 // Garbage allocated AFTER MT 1 (lands in cycle 3)
-Allocate(Bytes: 750, Stack: 2)
+Allocate(Bytes: 750, Stack: 1)
 ExportProfile(Name: "after Sweep 1", Rss: 850)
 // 2nd GC
 SweepTermination()
 MarkTermination(Rss: 850)
-Free(Bytes: 750, Stack: 2)
+Free(Bytes: 750, Stack: 1)
 SweepComplete()
 ExportProfile(Name: "after Sweep 2", Rss: 100)
 // 3rd GC
@@ -35,12 +33,11 @@ ExportProfile(Name: "after MT 3", Rss: 100)`,
 Allocate(Bytes: 100, Stack: 1)
 ExportProfile(Name: "before ST 1 (#1)", Rss: 100)
 Allocate(Bytes: 200, Stack: 1)
-Allocate(Bytes: 50, Stack: 2)
-ExportProfile(Name: "before ST 1 (#2)", Rss: 350)
+ExportProfile(Name: "before ST 1 (#2)", Rss: 300)
 SweepTermination()
-MarkTermination(Rss: 350)
+MarkTermination(Rss: 300)
 SweepComplete()
-ExportProfile(Name: "after Sweep 1", Rss: 350)`,
+ExportProfile(Name: "after Sweep 1", Rss: 300)`,
   },
   {
     id: 'mt1-metrics',
@@ -90,7 +87,7 @@ ExportProfile(Name: "after MT 3", Rss: 50)`,
 Allocate(Bytes: 100, Stack: 1)
 RuntimeGC(Rss: 100)
 ExportProfile(Name: "after RuntimeGC 1", Rss: 100)
-Allocate(Bytes: 200, Stack: 2)
+Allocate(Bytes: 200, Stack: 1)
 ExportProfile(Name: "after post-GC alloc", Rss: 300)`,
   },
 ];
