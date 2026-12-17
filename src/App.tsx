@@ -5,7 +5,7 @@ import { ProgramEditor } from './components/ProgramEditor';
 import { simulateProgram } from './sim/engine';
 import { parseProgram } from './sim/parser';
 import { PRESET_PROGRAMS } from './sim/presets';
-import type { ProfilerMode, StepState } from './sim/types';
+import type { StepState } from './sim/types';
 import { decodeUrlState, encodeUrlState } from './sim/urlState';
 import { validateProgram } from './sim/validator';
 
@@ -14,7 +14,6 @@ function initialUrlState() {
   if (fromUrl) return fromUrl;
   const code = PRESET_PROGRAMS[0].code;
   return {
-    mode: 'current' as ProfilerMode,
     pc: parseProgram(code).events.length,
     program: code,
   };
@@ -22,14 +21,13 @@ function initialUrlState() {
 
 export function App() {
   const init = initialUrlState();
-  const [mode, setMode] = createSignal<ProfilerMode>(init.mode);
   const [program, setProgram] = createSignal<string>(init.program);
   const [pc, setPc] = createSignal<number>(init.pc);
 
   let editDebounce: number | undefined;
 
-  const pushUrl = (nextMode: ProfilerMode, nextPc: number, nextProgram: string) => {
-    const hash = encodeUrlState({ mode: nextMode, pc: nextPc, program: nextProgram });
+  const pushUrl = (nextPc: number, nextProgram: string) => {
+    const hash = encodeUrlState({ pc: nextPc, program: nextProgram });
     if (window.location.hash !== hash) {
       window.history.pushState(null, '', hash);
     }
@@ -37,7 +35,7 @@ export function App() {
 
   onMount(() => {
     // Ensure initial URL has encoded state without adding an extra history entry.
-    const hash = encodeUrlState({ mode: mode(), pc: pc(), program: program() });
+    const hash = encodeUrlState({ pc: pc(), program: program() });
     if (window.location.hash !== hash) {
       window.history.replaceState(null, '', hash);
     }
@@ -46,7 +44,6 @@ export function App() {
       const decoded = decodeUrlState(window.location.hash);
       if (!decoded) return;
       clearTimeout(editDebounce);
-      setMode(decoded.mode);
       setProgram(decoded.program);
       setPc(decoded.pc);
     };
@@ -89,17 +86,20 @@ export function App() {
 
   const error = createMemo(() => validation().error);
 
-  const states = createMemo<StepState[]>(() => {
+  const validPrefix = createMemo(() => {
     const evs = parsed().events;
     const err = error();
     // If invalid, simulate only up to the event before the first invalid one.
-    const validPrefix = err && err.eventIndex !== null ? evs.slice(0, err.eventIndex) : err ? [] : evs;
-    return simulateProgram(validPrefix, mode());
+    return err && err.eventIndex !== null ? evs.slice(0, err.eventIndex) : err ? [] : evs;
   });
 
-  const maxPc = createMemo(() => Math.max(0, states().length - 1));
+  const currentStates = createMemo<StepState[]>(() => simulateProgram(validPrefix(), 'current'));
+  const clStates = createMemo<StepState[]>(() => simulateProgram(validPrefix(), 'cl870304'));
+
+  const maxPc = createMemo(() => Math.max(0, currentStates().length - 1));
   const clampedPc = createMemo(() => Math.min(Math.max(0, pc()), maxPc()));
-  const currentState = createMemo(() => states()[clampedPc()]);
+  const currentState = createMemo(() => currentStates()[clampedPc()]);
+  const clState = createMemo(() => clStates()[clampedPc()]);
   const hasRss = createMemo(() =>
     parsed().events.some(
       (ev) =>
@@ -117,13 +117,7 @@ export function App() {
     const clamped = Math.min(Math.max(0, target), maxPc());
     if (clamped === clampedPc() && clamped === pc()) return;
     setPc(clamped);
-    pushUrl(mode(), clamped, program());
-  };
-
-  const handleModeChange = (next: ProfilerMode) => {
-    if (next === mode()) return;
-    setMode(next);
-    pushUrl(next, clampedPc(), program());
+    pushUrl(clamped, program());
   };
 
   const handlePresetChange = (id: string) => {
@@ -131,7 +125,7 @@ export function App() {
       clearTimeout(editDebounce);
       setProgram('');
       setPc(0);
-      pushUrl(mode(), 0, '');
+      pushUrl(0, '');
       return;
     }
     const preset = PRESET_PROGRAMS.find((p) => p.id === id);
@@ -140,17 +134,17 @@ export function App() {
     const endPc = parseProgram(preset.code).events.length;
     setProgram(preset.code);
     setPc(endPc);
-    pushUrl(mode(), endPc, preset.code);
+    pushUrl(endPc, preset.code);
   };
 
   const handleProgramChange = (next: string, immediateHistory = false) => {
     setProgram(next);
     clearTimeout(editDebounce);
     if (immediateHistory) {
-      pushUrl(mode(), clampedPc(), next);
+      pushUrl(clampedPc(), next);
     } else {
       editDebounce = window.setTimeout(() => {
-        pushUrl(mode(), clampedPc(), next);
+        pushUrl(clampedPc(), next);
       }, 400);
     }
   };
@@ -159,7 +153,7 @@ export function App() {
     <div class="app">
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="app-title" title="Interactive Go mprof.go memory profiler simulator">
+          <h1 class="app-title" title="Interactive Go mprof.go memory profiler simulator (Current vs CL 870304)">
             Go MemProf Sim
           </h1>
 
@@ -183,25 +177,6 @@ export function App() {
               )}
             </For>
           </select>
-
-          <div class="mode-switch" role="group" aria-label="Implementation">
-            <button
-              type="button"
-              class={`mode-btn ${mode() === 'current' ? 'is-active' : ''}`}
-              title="Current Go mprof.go (before CL 870304): destructive clear fallback, publishes cycle 1"
-              onClick={() => handleModeChange('current')}
-            >
-              Current
-            </button>
-            <button
-              type="button"
-              class={`mode-btn ${mode() === 'cl870304' ? 'is-active' : ''}`}
-              title="CL 870304 (PS7): mProfCycleUnpublished sentinel, publishes starting at cycle 2, non-destructive pre-steady-state reads"
-              onClick={() => handleModeChange('cl870304')}
-            >
-              CL 870304
-            </button>
-          </div>
         </div>
 
         <div class="topbar-right">
@@ -226,9 +201,6 @@ export function App() {
           <div class="status-pills">
             <span class="pill" title="Current mProfCycle (C)">
               C={currentState().mProfCycle}
-            </span>
-            <span class="pill" title="Last published cycle (or Unpub before steady state in CL 870304)">
-              Pub={currentState().publishedCycle === null ? 'Unpub' : currentState().publishedCycle}
             </span>
             <span class={`pill phase-${currentState().phase}`} title="Current GC state-machine phase">
               {currentState().phase}
@@ -255,14 +227,19 @@ export function App() {
             onSelectPc={stepTo}
           />
           <ExportsSidebar
-            exports={currentState().exports}
+            currentExports={currentState().exports}
+            clExports={clState().exports}
             stacks={currentState().stacks}
             showRss={hasRss()}
             onSelectPc={stepTo}
           />
         </div>
 
-        <ProfilerState state={currentState()} showRss={hasRss()} />
+        <ProfilerState
+          currentState={currentState()}
+          clState={clState()}
+          showRss={hasRss()}
+        />
       </main>
     </div>
   );

@@ -137,13 +137,22 @@ describe('simulator engine', () => {
 });
 
 describe('urlState', () => {
-  it('round-trips mode, pc, and program', () => {
+  it('round-trips pc and program without mode param', () => {
     const state = {
-      mode: 'cl870304' as const,
       pc: 4,
       program: 'Allocate(Bytes: 100, Stack: 1)\nSweepTermination()',
     };
     const encoded = encodeUrlState(state);
+    expect(encoded).not.toContain('m=');
     expect(decodeUrlState(encoded)).toEqual(state);
+  });
+
+  it('decodes legacy URLs that include a mode param', () => {
+    const state = {
+      pc: 2,
+      program: 'Allocate(Bytes: 100, Stack: 1)',
+    };
+    const legacy = `${encodeUrlState(state)}&m=cur`;
+    expect(decodeUrlState(legacy)).toEqual(state);
   });
 });

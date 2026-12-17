@@ -3,6 +3,11 @@ import type { StackRecord } from '../sim/types';
 interface TripleCellProps {
   record?: StackRecord;
   highlightInUse?: boolean;
+  diff?: boolean;
+}
+
+export function recordsEqual(a?: StackRecord, b?: StackRecord): boolean {
+  return (a?.allocs ?? 0) === (b?.allocs ?? 0) && (a?.frees ?? 0) === (b?.frees ?? 0);
 }
 
 export function TripleCell(props: TripleCellProps) {
@@ -12,7 +17,7 @@ export function TripleCell(props: TripleCellProps) {
   const isZero = () => allocs() === 0 && frees() === 0;
 
   return (
-    <div class={`triple-cell ${isZero() ? 'is-zero' : ''}`}>
+    <div class={`triple-cell ${isZero() && !props.diff ? 'is-zero' : ''} ${props.diff ? 'is-diff' : ''}`}>
       <span class="tc-box tc-alloc" title={`Allocs: ${allocs()} B`}>
         {allocs()}
       </span>

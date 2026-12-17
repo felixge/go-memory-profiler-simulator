@@ -23,6 +23,10 @@
   --alc-border: #4ac26b;
   --alc-text: #116329;
 
+  --diff-bg: #fff1e5;
+  --diff-border: #e16f24;
+  --diff-text: #9a3412;
+
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -88,31 +92,29 @@ body,
   cursor: pointer;
 }
 
-.mode-switch {
+.mode-badge {
   display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.mode-btn {
-  height: 26px;
-  padding: 0 10px;
-  border: none;
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+.mode-badge.mode-current {
+  background: #eaeef2;
+  color: #24292f;
+  border: 1px solid #afb8c1;
 }
 
-.mode-btn + .mode-btn {
-  border-left: 1px solid var(--border);
-}
-
-.mode-btn.is-active {
-  background: var(--accent);
-  color: #fff;
+.mode-badge.mode-cl {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #54aeff;
 }
 
 .step-controls {
@@ -225,10 +227,16 @@ body,
 
 .upper-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 310px);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 390px);
   gap: 10px;
-  min-height: 290px;
+  min-height: 260px;
   flex: 1;
+}
+
+.compare-state {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .state-grid {
@@ -251,9 +259,23 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  gap: 8px;
+  padding: 5px 10px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pub-pill.is-diff {
+  background: var(--diff-bg);
+  border-color: var(--diff-border);
+  color: var(--diff-text);
 }
 
 .panel-title {
@@ -605,6 +627,17 @@ th.is-live.role-allocating {
   border-right: 2px solid var(--border);
 }
 
+th.slot-diff {
+  box-shadow: inset 0 -2px 0 var(--diff-border);
+}
+
+td.rss-cell.is-diff {
+  background: var(--diff-bg);
+  color: var(--diff-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--diff-border);
+}
+
 /* Triple cell (Allocs | Frees | InUse) */
 .triple-cell {
   display: grid;
@@ -618,6 +651,17 @@ th.is-live.role-allocating {
 
 .triple-cell.is-zero {
   opacity: 0.45;
+}
+
+.triple-cell.is-diff {
+  border-color: var(--diff-border);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--diff-border) 55%, transparent);
+  background: var(--diff-bg);
+}
+
+.triple-cell.is-diff .tc-inuse {
+  background: color-mix(in srgb, var(--diff-bg) 85%, #ffd8b5);
+  color: var(--diff-text);
 }
 
 .tc-box {
@@ -668,6 +712,10 @@ th.is-live.role-allocating {
   cursor: pointer;
 }
 
+.export-card.has-diff {
+  border-color: var(--diff-border);
+}
+
 .export-card:hover {
   border-color: var(--accent);
 }
@@ -691,16 +739,16 @@ th.is-live.role-allocating {
   font-weight: 700;
 }
 
-.export-card-rss {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.diff-pill {
   flex-shrink: 0;
-}
-
-.rss-label {
-  color: var(--muted);
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--diff-bg);
+  border: 1px solid var(--diff-border);
+  color: var(--diff-text);
+  font-family: var(--mono);
   font-size: 10px;
+  font-weight: 700;
 }
 
 .export-card-rows {
@@ -710,13 +758,44 @@ th.is-live.role-allocating {
   padding: 5px 8px;
 }
 
+.export-compare-head {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 1px;
+}
+
+.export-compare-head .mode-badge {
+  width: 100%;
+}
+
 .export-stack-row {
   display: grid;
-  grid-template-columns: 28px 1fr;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 6px;
   font-family: var(--mono);
   font-size: 11px;
+}
+
+.export-rss-row {
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.export-rss-val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.export-rss-val.is-diff {
+  background: var(--diff-bg);
+  box-shadow: inset 0 0 0 1px var(--diff-border);
 }
 
 .export-stack-label {

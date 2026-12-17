@@ -1,14 +1,10 @@
-import type { ProfilerMode } from './types';
-
 export interface UrlSimState {
-  mode: ProfilerMode;
   pc: number;
   program: string;
 }
 
 export function encodeUrlState(state: UrlSimState): string {
   const params = new URLSearchParams();
-  params.set('m', state.mode === 'cl870304' ? 'cl' : 'cur');
   params.set('pc', String(state.pc));
   params.set('p', toBase64Url(state.program));
   return `#${params.toString()}`;
@@ -24,10 +20,9 @@ export function decodeUrlState(hash: string): UrlSimState | null {
 
   try {
     const program = fromBase64Url(p);
-    const mode: ProfilerMode = params.get('m') === 'cur' ? 'current' : 'cl870304';
     const pcNum = Number(params.get('pc') ?? '0');
     const pc = Number.isInteger(pcNum) && pcNum >= 0 ? pcNum : 0;
-    return { mode, pc, program };
+    return { pc, program };
   } catch {
     return null;
   }
