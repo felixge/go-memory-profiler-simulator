@@ -498,7 +498,8 @@ body,
 }
 
 .tape-panel .sim-table,
-.ring-panel .sim-table {
+.ring-panel .sim-table,
+.exports-panel .sim-table {
   table-layout: fixed;
   width: max-content;
   min-width: 100%;
@@ -507,7 +508,9 @@ body,
 .tape-panel .sim-table th:not(.row-head),
 .tape-panel .sim-table td:not(.row-head),
 .ring-panel .sim-table th:not(.row-head),
-.ring-panel .sim-table td:not(.row-head) {
+.ring-panel .sim-table td:not(.row-head),
+.exports-panel .sim-table th:not(.row-head),
+.exports-panel .sim-table td:not(.row-head) {
   width: 118px;
   min-width: 118px;
 }
@@ -620,15 +623,20 @@ th.is-live.role-allocating {
 }
 
 /* Exports table */
-.export-row {
+.export-col-head,
+.export-cell {
   cursor: pointer;
 }
 
-.export-row:hover td {
+.export-col-head:hover {
   background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .export-id {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 700;
 }
 
