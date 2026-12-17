@@ -1,6 +1,6 @@
 import type { ParseResult, SimEvent } from './types';
 
-const CALL_RE = /^([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*$/;
+const CALL_RE = /^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$/;
 
 export function parseProgram(source: string): ParseResult {
   const lines = source.split('\n');

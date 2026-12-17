@@ -14,17 +14,17 @@ Free(Bytes: 100, Stack: 1)
 SweepComplete()
 // Garbage allocated AFTER MT 1 (lands in cycle 3)
 Allocate(Bytes: 750, Stack: 2)
-ExportProfile(Name: "after 1st GC", Rss: 850)
+ExportProfile(Name: "after Sweep 1", Rss: 850)
 // 2nd GC
 SweepTermination()
 MarkTermination(Rss: 850)
 Free(Bytes: 750, Stack: 2)
 SweepComplete()
-ExportProfile(Name: "after 2nd GC", Rss: 100)
+ExportProfile(Name: "after Sweep 2", Rss: 100)
 // 3rd GC
 SweepTermination()
 MarkTermination(Rss: 100)
-ExportProfile(Name: "after 3rd GC", Rss: 100)`,
+ExportProfile(Name: "after MT 3", Rss: 100)`,
   },
   {
     id: 'issue-81967',
@@ -33,14 +33,14 @@ ExportProfile(Name: "after 3rd GC", Rss: 100)`,
       'Repeated profile exports before the 1st GC freeze at the first snapshot in Current Go because the fallback destructively populates active. CL 870304 reads cycle 2 non-destructively.',
     code: `// Issue #81967: repeated early profiles before 1st GC
 Allocate(Bytes: 100, Stack: 1)
-ExportProfile(Name: "before GC #1", Rss: 100)
+ExportProfile(Name: "before ST 1 (#1)", Rss: 100)
 Allocate(Bytes: 200, Stack: 1)
 Allocate(Bytes: 50, Stack: 2)
-ExportProfile(Name: "before GC #2", Rss: 350)
+ExportProfile(Name: "before ST 1 (#2)", Rss: 350)
 SweepTermination()
 MarkTermination(Rss: 350)
 SweepComplete()
-ExportProfile(Name: "after 1st GC", Rss: 350)`,
+ExportProfile(Name: "after Sweep 1", Rss: 350)`,
   },
   {
     id: 'mt1-metrics',
@@ -52,11 +52,11 @@ Allocate(Bytes: 100, Stack: 1)
 SweepTermination()
 MarkTermination(Rss: 120)
 // Still sweeping: CL 870304 uses live RSS (180)
-ExportProfile(Name: "during sweep 1", Rss: 180)
+ExportProfile(Name: "during Sweep 1", Rss: 180)
 Free(Bytes: 50, Stack: 1)
 SweepComplete()
 // Sweep phase 1 done: CL 870304 uses MT 1 RSS (120)
-ExportProfile(Name: "after sweep 1", Rss: 250)`,
+ExportProfile(Name: "after Sweep 1", Rss: 250)`,
   },
   {
     id: 'steady-state',
@@ -71,15 +71,15 @@ MarkTermination(Rss: 150)
 Allocate(Bytes: 50, Stack: 2)
 Free(Bytes: 50, Stack: 2)
 SweepComplete()
-ExportProfile(Name: "after GC 1", Rss: 150)
+ExportProfile(Name: "after Sweep 1", Rss: 150)
 SweepTermination()
 MarkTermination(Rss: 150)
 Free(Bytes: 100, Stack: 1)
 SweepComplete()
-ExportProfile(Name: "after GC 2", Rss: 50)
+ExportProfile(Name: "after Sweep 2", Rss: 50)
 SweepTermination()
 MarkTermination(Rss: 50)
-ExportProfile(Name: "after GC 3", Rss: 50)`,
+ExportProfile(Name: "after MT 3", Rss: 50)`,
   },
   {
     id: 'runtime-gc',
@@ -89,8 +89,8 @@ ExportProfile(Name: "after GC 3", Rss: 50)`,
     code: `// Manual runtime.GC() publishes cycle 2 immediately
 Allocate(Bytes: 100, Stack: 1)
 RuntimeGC(Rss: 100)
-ExportProfile(Name: "after runtime.GC", Rss: 100)
+ExportProfile(Name: "after RuntimeGC 1", Rss: 100)
 Allocate(Bytes: 200, Stack: 2)
-ExportProfile(Name: "after more allocs", Rss: 300)`,
+ExportProfile(Name: "after post-GC alloc", Rss: 300)`,
   },
 ];
