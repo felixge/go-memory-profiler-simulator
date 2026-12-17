@@ -1,4 +1,4 @@
-import { For, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { ExportsSidebar } from './components/ExportsSidebar';
 import { ProfilerState } from './components/ProfilerState';
 import { ProgramEditor } from './components/ProgramEditor';
@@ -23,8 +23,10 @@ export function App() {
   const init = initialUrlState();
   const [program, setProgram] = createSignal<string>(init.program);
   const [pc, setPc] = createSignal<number>(init.pc);
+  const [editorFocused, setEditorFocused] = createSignal<boolean>(false);
 
   let editDebounce: number | undefined;
+  let focusEditor: (() => void) | undefined;
 
   const pushUrl = (nextPc: number, nextProgram: string) => {
     const hash = encodeUrlState({ pc: nextPc, program: nextProgram });
@@ -51,10 +53,10 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
-      if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault();
         stepTo(pc() + 1);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
         stepTo(pc() - 1);
       } else if (e.key === 'Home') {
@@ -63,6 +65,15 @@ export function App() {
       } else if (e.key === 'End') {
         e.preventDefault();
         stepTo(maxPc());
+      } else if (
+        e.key === 'Enter' &&
+        tag !== 'BUTTON' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        focusEditor?.();
       }
     };
 
@@ -184,13 +195,13 @@ export function App() {
             <button type="button" class="step-btn" title="Reset to PC 0" disabled={clampedPc() === 0} onClick={() => stepTo(0)}>
               |&lt;
             </button>
-            <button type="button" class="step-btn" title="Previous step (Left Arrow)" disabled={clampedPc() === 0} onClick={() => stepTo(clampedPc() - 1)}>
+            <button type="button" class="step-btn" title="Previous step (↑ / ←)" disabled={clampedPc() === 0} onClick={() => stepTo(clampedPc() - 1)}>
               &lt;
             </button>
             <span class="pc-pill" title="Program Counter (events executed / total valid events)">
               PC {clampedPc()}/{maxPc()}
             </span>
-            <button type="button" class="step-btn" title="Next step (Right Arrow)" disabled={clampedPc() >= maxPc()} onClick={() => stepTo(clampedPc() + 1)}>
+            <button type="button" class="step-btn" title="Next step (↓ / →)" disabled={clampedPc() >= maxPc()} onClick={() => stepTo(clampedPc() + 1)}>
               &gt;
             </button>
             <button type="button" class="step-btn" title="Jump to end" disabled={clampedPc() >= maxPc()} onClick={() => stepTo(maxPc())}>
@@ -210,10 +221,23 @@ export function App() {
       </header>
 
       <div class="shortcut-bar">
-        <span><kbd>←</kbd><kbd>→</kbd> Step</span>
-        <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
-        <span><kbd>Click line number</kbd> Jump to PC</span>
-        <span><kbd>Browser Back / Fwd</kbd> History</span>
+        <Show
+          when={editorFocused()}
+          fallback={
+            <>
+              <span><kbd>↑</kbd><kbd>↓</kbd> Step</span>
+              <span><kbd>Home</kbd><kbd>End</kbd> Start / End</span>
+              <span><kbd>Enter</kbd> Edit</span>
+              <span><kbd>Click line number</kbd> Jump to PC</span>
+              <span><kbd>Browser Back / Fwd</kbd> History</span>
+            </>
+          }
+        >
+          <span><kbd>Esc</kbd> Step mode</span>
+          <span><kbd>⌘+Enter</kbd> Run to line</span>
+          <span><kbd>Ctrl+Space</kbd> Autocomplete</span>
+          <span><kbd>Tab</kbd> Next placeholder</span>
+        </Show>
       </div>
 
       <main class="workspace">
@@ -223,6 +247,11 @@ export function App() {
             events={parsed().events}
             pc={clampedPc()}
             error={error()}
+            focused={editorFocused()}
+            onFocusChange={setEditorFocused}
+            onRegisterFocus={(fn) => {
+              focusEditor = fn;
+            }}
             onProgramChange={handleProgramChange}
             onSelectPc={stepTo}
           />

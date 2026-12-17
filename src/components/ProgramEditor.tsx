@@ -7,6 +7,9 @@ interface ProgramEditorProps {
   events: SimEvent[];
   pc: number;
   error: ProgramError | null;
+  focused: boolean;
+  onFocusChange: (focused: boolean) => void;
+  onRegisterFocus?: (focusFn: () => void) => void;
   onProgramChange: (next: string, immediateHistory?: boolean) => void;
   onSelectPc: (pc: number) => void;
 }
@@ -102,10 +105,36 @@ function getPrefixContext(program: string, cursor: number): PrefixContext | null
   };
 }
 
+export function getLineNumberAtCursor(program: string, cursor: number): number {
+  const clamped = Math.max(0, Math.min(cursor, program.length));
+  let line = 1;
+  for (let i = 0; i < clamped; i++) {
+    if (program.charCodeAt(i) === 10) line++;
+  }
+  return line;
+}
+
+export function findPcForLine(events: SimEvent[], lineNum: number): number {
+  let targetPc = 0;
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].line <= lineNum) {
+      targetPc = i + 1;
+    } else {
+      break;
+    }
+  }
+  return targetPc;
+}
+
 export function ProgramEditor(props: ProgramEditorProps) {
   let textareaRef: HTMLTextAreaElement | undefined;
   let gutterRef: HTMLDivElement | undefined;
   let highlightRef: HTMLDivElement | undefined;
+
+  const setTextareaRef = (el: HTMLTextAreaElement) => {
+    textareaRef = el;
+    props.onRegisterFocus?.(() => el.focus());
+  };
 
   const [acOpen, setAcOpen] = createSignal(false);
   const [acCursor, setAcCursor] = createSignal(0);
@@ -270,6 +299,14 @@ export function ProgramEditor(props: ProgramEditorProps) {
     const el = textareaRef;
     if (!el) return;
 
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      const cursor = el.selectionStart ?? props.program.length;
+      const lineNum = getLineNumberAtCursor(props.program, cursor);
+      props.onSelectPc(findPcForLine(props.events, lineNum));
+      return;
+    }
+
     if (e.ctrlKey && e.code === 'Space') {
       e.preventDefault();
       if (el.selectionStart !== el.selectionEnd) return;
@@ -304,34 +341,40 @@ export function ProgramEditor(props: ProgramEditorProps) {
     }
 
     const session = snippetSession();
-    if (!session) return;
-
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        const prevIdx = Math.max(0, session.index - 1);
-        const stop = session.stops[prevIdx];
-        setSnippetSession({ ...session, index: prevIdx });
-        el.setSelectionRange(stop.start, stop.end);
-      } else if (session.index + 1 < session.stops.length) {
-        const nextIdx = session.index + 1;
-        const stop = session.stops[nextIdx];
-        setSnippetSession({ ...session, index: nextIdx });
-        el.setSelectionRange(stop.start, stop.end);
-      } else {
+    if (session) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          const prevIdx = Math.max(0, session.index - 1);
+          const stop = session.stops[prevIdx];
+          setSnippetSession({ ...session, index: prevIdx });
+          el.setSelectionRange(stop.start, stop.end);
+        } else if (session.index + 1 < session.stops.length) {
+          const nextIdx = session.index + 1;
+          const stop = session.stops[nextIdx];
+          setSnippetSession({ ...session, index: nextIdx });
+          el.setSelectionRange(stop.start, stop.end);
+        } else {
+          setSnippetSession(null);
+          el.setSelectionRange(session.lineEnd, session.lineEnd);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
         setSnippetSession(null);
-        el.setSelectionRange(session.lineEnd, session.lineEnd);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter') {
+        setSnippetSession(null);
       }
-    } else if (e.key === 'Escape') {
+      return;
+    }
+
+    if (e.key === 'Escape') {
       e.preventDefault();
-      setSnippetSession(null);
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter') {
-      setSnippetSession(null);
+      el.blur();
     }
   };
 
   return (
-    <section class="panel editor-panel">
+    <section class={`panel editor-panel ${props.focused ? 'is-focused' : ''}`}>
       <div class="editor-body">
         <div class="editor-gutter" ref={gutterRef}>
           <For each={lines()}>
@@ -400,14 +443,16 @@ export function ProgramEditor(props: ProgramEditorProps) {
           </div>
 
           <textarea
-            ref={textareaRef}
+            ref={setTextareaRef}
             class="editor-textarea"
             value={props.program}
             spellcheck={false}
             wrap="off"
             onInput={(e) => handleInput(e.currentTarget)}
             onKeyDown={handleKeyDown}
+            onFocus={() => props.onFocusChange(true)}
             onBlur={() => {
+              props.onFocusChange(false);
               setAcOpen(false);
               setSnippetSession(null);
             }}

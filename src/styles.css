@@ -291,6 +291,15 @@ body,
 }
 
 /* Editor */
+.editor-panel {
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.editor-panel.is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.18);
+}
+
 .editor-body {
   display: flex;
   flex: 1;
