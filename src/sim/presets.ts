@@ -37,7 +37,11 @@ ExportProfile(Name: "before ST 1 (#2)")
 SweepTermination()
 MarkTermination()
 SweepComplete()
-ExportProfile(Name: "after Sweep 1")`,
+ExportProfile(Name: "after Sweep 1")
+// 2nd GC reaches steady state (publishes cycle 2)
+SweepTermination()
+MarkTermination()
+ExportProfile(Name: "after MT 2")`,
   },
   {
     id: 'mt1-metrics',
