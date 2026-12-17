@@ -492,7 +492,24 @@ body,
   background: var(--surface-alt);
   font-weight: 700;
   z-index: 1;
-  min-width: 44px;
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+}
+
+.tape-panel .sim-table,
+.ring-panel .sim-table {
+  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+}
+
+.tape-panel .sim-table th:not(.row-head),
+.tape-panel .sim-table td:not(.row-head),
+.ring-panel .sim-table th:not(.row-head),
+.ring-panel .sim-table td:not(.row-head) {
+  width: 118px;
+  min-width: 118px;
 }
 
 .slot-head-inner {
@@ -559,8 +576,9 @@ th.is-live.role-allocating {
 
 /* Triple cell (Allocs | Frees | InUse) */
 .triple-cell {
-  display: inline-grid;
-  grid-template-columns: repeat(3, minmax(26px, 1fr));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
